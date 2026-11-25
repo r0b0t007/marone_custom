@@ -1,0 +1,22 @@
+[
+ {
+  "allow_negative_stock_comptable": 1,
+  "docstatus": 0,
+  "doctype": "Trade Import Settings",
+  "enable_stock_comptable": 1,
+  "modified": "2026-11-25 16:41:33.922640",
+  "name": "Trade Import Settings",
+  "require_delivery_note_before_invoice": 1,
+  "supplier_currencies": [
+   {
+    "currency": "USD"
+   },
+   {
+    "currency": "EUR"
+   },
+   {
+    "currency": "CNY"
+   }
+  ]
+ }
+]

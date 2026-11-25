@@ -10,6 +10,18 @@ app_license = "gpl-3.0"
 
 required_apps = ["erpnext", "morocco_localization", "trade_import", "fake_company_brand"]
 
+# Fixtures
+# ------------------
+# Tenant values for generic apps. Export with:
+#   bench --site marone.localhost export-fixtures --app marone_custom
+
+fixtures = [
+	# Stock comptable flags: parallel ledger, BL before invoice, negative comptable stock.
+	{"dt": "Trade Import Settings"},
+	# Legacy company tag on Item (MarOne Professional / MonQuotidien / Non assigné).
+	{"dt": "Custom Field", "filters": [["name", "in", ["Item-custom_societe_legacy"]]]},
+]
+
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
 # 	{
@@ -96,7 +108,8 @@ required_apps = ["erpnext", "morocco_localization", "trade_import", "fake_compan
 # ------------
 
 # before_install = "marone_custom.install.before_install"
-# after_install = "marone_custom.install.after_install"
+# Sets the tenant site language (French first). A System Settings fixture would pin ~80 unrelated fields.
+after_install = "marone_custom.install.after_install"
 
 # Uninstallation
 # ------------
