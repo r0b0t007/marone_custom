@@ -1,7 +1,7 @@
 [project]
 name = "marone_custom"
 authors = [
-    { name = "Bangicode SARL", email = "ahmedchioua@gmail.com"}
+    { name = "Fake Company SARL", email = "ahmedchioua@gmail.com"}
 ]
 description = "Tenant configuration for MarOne Professional: fixtures and settings only"
 requires-python = ">=3.14"

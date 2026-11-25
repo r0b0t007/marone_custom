@@ -55,11 +55,11 @@ jobs:
           path: apps/trade_import
           token: ${{ secrets.APPS_READ_TOKEN }}
 
-      - name: Checkout bangicode_brand
+      - name: Checkout fake_company_brand
         uses: actions/checkout@v7
         with:
-          repository: r0b0t007/bangicode_brand
-          path: apps/bangicode_brand
+          repository: r0b0t007/fake_company_brand
+          path: apps/fake_company_brand
           token: ${{ secrets.APPS_READ_TOKEN }}
 
       - name: Setup Python
@@ -88,7 +88,7 @@ jobs:
           bench get-app --branch version-16 erpnext
           bench get-app morocco_localization $GITHUB_WORKSPACE/apps/morocco_localization
           bench get-app trade_import $GITHUB_WORKSPACE/apps/trade_import
-          bench get-app bangicode_brand $GITHUB_WORKSPACE/apps/bangicode_brand
+          bench get-app fake_company_brand $GITHUB_WORKSPACE/apps/fake_company_brand
           bench get-app marone_custom $GITHUB_WORKSPACE/apps/marone_custom
           bench setup requirements --dev
           bench new-site --db-root-password root --admin-password admin --mariadb-user-host-login-scope='%' test_site
