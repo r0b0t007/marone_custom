@@ -1,12 +1,12 @@
 # marone_custom
 
-Marone Custom: a Frappe app for ERPNext 16 by Bangicode SARL. Part of the MaroneERP white-label build (Linear project MaroneERP, team CHW).
+Marone Custom: a Frappe app for ERPNext 16 by Fake Company SARL. Part of the MaroneERP white-label build (Linear project MaroneERP, team CHW).
 
-- Requires: `erpnext`, `morocco_localization`, `trade_import`, `bangicode_brand` (`required_apps` in `hooks.py`).
-- Architecture: `bangicode-infra/docs/adr/0001-app-split.md`.
+- Requires: `erpnext`, `morocco_localization`, `trade_import`, `fake_company_brand` (`required_apps` in `hooks.py`).
+- Architecture: `fake-company-infra/docs/adr/0001-app-split.md`.
 - Reference the Linear issue (`CHW-123`) in branch names, commits and PRs.
 
-## Commands (inside the dev container, `bangicode-infra/dev/`)
+## Commands (inside the dev container, `fake-company-infra/dev/`)
 
 ```bash
 bench --site marone.localhost run-tests --app marone_custom

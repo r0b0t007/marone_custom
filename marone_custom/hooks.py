@@ -1,6 +1,6 @@
 app_name = "marone_custom"
 app_title = "Marone Custom"
-app_publisher = "Bangicode SARL"
+app_publisher = "Fake Company SARL"
 app_description = "Tenant configuration for MarOne Professional: fixtures and settings only"
 app_email = "ahmedchioua@gmail.com"
 app_license = "gpl-3.0"
@@ -8,7 +8,7 @@ app_license = "gpl-3.0"
 # Apps
 # ------------------
 
-required_apps = ["erpnext", "morocco_localization", "trade_import", "bangicode_brand"]
+required_apps = ["erpnext", "morocco_localization", "trade_import", "fake_company_brand"]
 
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
