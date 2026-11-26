@@ -8,7 +8,7 @@ app_license = "gpl-3.0"
 # Apps
 # ------------------
 
-required_apps = ["erpnext", "morocco_localization", "trade_import", "fake_company_brand"]
+required_apps = ["erpnext", "hrms", "morocco_localization", "trade_import", "fake_company_brand"]
 
 # Fixtures
 # ------------------
@@ -109,6 +109,7 @@ fixtures = [
 
 # before_install = "marone_custom.install.before_install"
 # Sets the tenant site language (French first). A System Settings fixture would pin ~80 unrelated fields.
+# It also sets up the expense types (CHW-379); a patch does the same once on sites installed earlier.
 after_install = "marone_custom.install.after_install"
 
 # Uninstallation

@@ -2,7 +2,7 @@
 
 Marone Custom: a Frappe app for ERPNext 16 by Fake Company SARL. Part of the MaroneERP white-label build (Linear project MaroneERP, team CHW).
 
-- Requires: `erpnext`, `morocco_localization`, `trade_import`, `fake_company_brand` (`required_apps` in `hooks.py`).
+- Requires: `erpnext`, `hrms`, `morocco_localization`, `trade_import`, `fake_company_brand` (`required_apps` in `hooks.py`).
 - Architecture: `fake-company-infra/docs/adr/0001-app-split.md`.
 - Reference the Linear issue (`CHW-123`) in branch names, commits and PRs.
 
