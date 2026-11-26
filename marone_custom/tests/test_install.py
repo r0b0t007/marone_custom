@@ -8,7 +8,7 @@ class TestInstall(IntegrationTestCase):
 
 	def test_required_apps_are_installed(self):
 		installed = frappe.get_installed_apps()
-		for app in ["erpnext", "morocco_localization", "trade_import", "fake_company_brand"]:
+		for app in ["erpnext", "hrms", "morocco_localization", "trade_import", "fake_company_brand"]:
 			self.assertIn(app, installed)
 
 	def test_after_install_sets_french(self):

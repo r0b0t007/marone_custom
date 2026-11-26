@@ -85,7 +85,8 @@ jobs:
       - name: Install apps
         working-directory: /home/runner/frappe-bench
         run: |
-          bench get-app --branch version-16 erpnext
+          bench get-app --skip-assets --branch version-16 erpnext
+          bench get-app --skip-assets --branch version-16 hrms
           bench get-app morocco_localization $GITHUB_WORKSPACE/apps/morocco_localization
           bench get-app trade_import $GITHUB_WORKSPACE/apps/trade_import
           bench get-app fake_company_brand $GITHUB_WORKSPACE/apps/fake_company_brand
