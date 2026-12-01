@@ -20,6 +20,29 @@ fixtures = [
 	{"dt": "Trade Import Settings"},
 	# Legacy company tag on Item (MarOne Professional / MonQuotidien / Non assigné).
 	{"dt": "Custom Field", "filters": [["name", "in", ["Item-custom_societe_legacy"]]]},
+	# Document numbers (CHW-109), see marone_custom/numbering.py: legal invoice and credit note
+	# numbers at validation, one sequence per year; drafts named BROUILLON-.
+	{"dt": "Morocco Localization Settings"},
+	# Monthly series for quotes and orders, the month taken from the day of entry (setting kept
+	# read-only); provisional series for invoice drafts.
+	{
+		"dt": "Property Setter",
+		"filters": [
+			[
+				"name",
+				"in",
+				[
+					f"{doctype}-naming_series-{prop}"
+					for doctype in ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
+					for prop in ("options", "default")
+				]
+				+ [
+					"Delivery Note-naming_series-hidden",
+					"Global Defaults-use_posting_datetime_for_naming_documents-read_only",
+				],
+			]
+		],
+	},
 ]
 
 # Each item in the list will be shown as an app in the apps page
