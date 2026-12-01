@@ -2,7 +2,6 @@ from contextlib import contextmanager
 from unittest.mock import patch
 
 import frappe
-from frappe.model.naming import make_autoname
 from frappe.tests import IntegrationTestCase
 from frappe.utils import get_datetime
 from morocco_localization.numbering import find_rule, give_back_last_rule_number
@@ -13,7 +12,7 @@ SERIES = {
 	"Quotation": "D.YY..MM.-.####",
 	"Sales Order": "BC .YY..MM.-.####",
 	"Delivery Note": "BL-SANS-REGLE-.####",
-	"Sales Invoice": "FA .YY..MM.-.####",
+	"Sales Invoice": "BROUILLON-.#####",
 }
 
 
@@ -76,6 +75,13 @@ class TestNumbering(IntegrationTestCase):
 		field = frappe.get_meta("Global Defaults").get_field("use_posting_datetime_for_naming_documents")
 		self.assertTrue(field.read_only)
 
+	def test_invoices_are_numbered_at_validation_each_year(self):
+		settings = frappe.get_doc("Morocco Localization Settings")
+		self.assertTrue(settings.legal_invoice_numbering)
+		self.assertEqual(settings.invoice_series, "FA .YYYY.-.#####")
+		self.assertEqual(settings.credit_note_series, "AV .YYYY.-.#####")
+		self.assertFalse(find_rule("Sales Invoice", [("is_return", "=", 1)]))
+
 	def test_setup_is_idempotent(self):
 		setup_document_numbering()
 		for rule in NAMING_RULES:
@@ -97,13 +103,12 @@ class TestNumbering(IntegrationTestCase):
 	def test_each_kind_gets_its_number(self):
 		set_rule_counter("BL.YY..MM.-", 0)
 		set_rule_counter("BR.YY..MM.-", 0)
-		set_rule_counter("AV.YY..MM.-", 0)
 		with freeze_time("2031-12-10 10:00:00"):
 			self.assertEqual(new_name("Delivery Note"), "BL3112-0001")
 			self.assertEqual(new_name("Delivery Note", 1), "BR3112-1")
-			self.assertEqual(new_name("Sales Invoice", 1), "AV3112-1")
-			# A plain invoice is left to its naming series.
-			self.assertEqual(new_name("Sales Invoice"), "FA 3112-0001")
+			# Invoices and credit notes keep a provisional name until they are validated.
+			self.assertTrue(new_name("Sales Invoice").startswith("BROUILLON-"))
+			self.assertTrue(new_name("Sales Invoice", 1).startswith("BROUILLON-"))
 
 	def test_delivery_note_without_a_rule_cannot_repeat_a_bl_number(self):
 		rule = rule_of("BL.YY..MM.-")
@@ -123,32 +128,15 @@ class TestNumbering(IntegrationTestCase):
 			self.assertEqual(new_name("Delivery Note"), "BL3112-0043")
 		self.assertEqual(frappe.db.get_value("Document Naming Rule", rule, "counter"), 43)
 
-	def test_invoice_series_restarts_each_month(self):
-		with freeze_time("2031-01-31 18:00:00"):
-			self.assertEqual(make_autoname(SERIES["Sales Invoice"]), "FA 3101-0001")
-			self.assertEqual(make_autoname(SERIES["Sales Invoice"]), "FA 3101-0002")
-		with freeze_time("2031-02-01 08:00:00"):
-			self.assertEqual(make_autoname(SERIES["Sales Invoice"]), "FA 3102-0001")
-
 	def test_month_is_the_day_of_entry_not_the_posting_date(self):
-		set_rule_counter("AV.YY..MM.-", 2)
+		set_rule_counter("BR.YY..MM.-", 2)
 		with freeze_time("2031-12-01 09:00:00"):
-			self.assertEqual(new_name("Sales Invoice", 1, posting_date="2031-11-30"), "AV3112-3")
+			self.assertEqual(new_name("Delivery Note", 1, posting_date="2031-11-30"), "BR3112-3")
 
 	def test_amended_document_keeps_its_number(self):
 		rule = set_rule_counter("BL.YY..MM.-", 42)
 		self.assertEqual(new_name("Delivery Note", amended_from="BL3112-0042"), "BL3112-0042-1")
 		self.assertEqual(frappe.db.get_value("Document Naming Rule", rule, "counter"), 42)
-
-	def test_invoice_cannot_become_a_credit_note_once_saved(self):
-		self.assertTrue(frappe.get_meta("Sales Invoice").get_field("is_return").set_only_once)
-
-	def test_deleted_last_credit_note_draft_gives_its_number_back(self):
-		rule = set_rule_counter("AV.YY..MM.-", 5)
-		doc = frappe.new_doc("Sales Invoice")
-		doc.update({"is_return": 1, "name": "AV3112-5"})
-		give_back_last_rule_number(doc)
-		self.assertEqual(frappe.db.get_value("Document Naming Rule", rule, "counter"), 4)
 
 	def test_deleted_last_delivery_note_draft_gives_its_number_back(self):
 		bl = set_rule_counter("BL.YY..MM.-", 42)
