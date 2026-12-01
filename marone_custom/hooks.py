@@ -21,7 +21,8 @@ fixtures = [
 	# Legacy company tag on Item (MarOne Professional / MonQuotidien / Non assigné).
 	{"dt": "Custom Field", "filters": [["name", "in", ["Item-custom_societe_legacy"]]]},
 	# Document numbers that continue the legacy system's (CHW-109): monthly series for quotes,
-	# orders and invoices. Delivery notes, returns and credit notes: see marone_custom/numbering.py.
+	# orders and invoices, the month taken from the day of entry (setting kept read-only).
+	# Delivery notes, returns and credit notes: see marone_custom/numbering.py.
 	{
 		"dt": "Property Setter",
 		"filters": [
@@ -32,6 +33,12 @@ fixtures = [
 					f"{doctype}-naming_series-{prop}"
 					for doctype in ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
 					for prop in ("options", "default")
+				]
+				+ [
+					"Delivery Note-naming_series-hidden",
+					# An invoice cannot become a credit note once saved (FA and AV stay apart).
+					"Sales Invoice-is_return-set_only_once",
+					"Global Defaults-use_posting_datetime_for_naming_documents-read_only",
 				],
 			]
 		],
