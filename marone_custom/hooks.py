@@ -43,6 +43,9 @@ fixtures = [
 			]
 		],
 	},
+	# ERPNext shows the naming series again on a new delivery note, despite the hidden Property
+	# Setter: hide it after ERPNext's refresh.
+	{"dt": "Client Script", "filters": [["name", "in", ["Delivery Note - Série masquée"]]]},
 ]
 
 # Each item in the list will be shown as an app in the apps page

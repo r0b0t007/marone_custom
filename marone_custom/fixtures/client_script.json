@@ -1,0 +1,12 @@
+[
+ {
+  "docstatus": 0,
+  "doctype": "Client Script",
+  "dt": "Delivery Note",
+  "enabled": 1,
+  "module": "Marone Custom",
+  "name": "Delivery Note - Série masquée",
+  "script": "// A delivery note takes its number from the BL and BR naming rules (marone_custom.numbering).\n// The naming series only fills the required field and is hidden by a Property Setter, but\n// erpnext.toggle_naming_series shows it again on a new document, in ERPNext's refresh, which runs\n// after this script's refresh: hide it once the form is drawn.\nfrappe.ui.form.on(\"Delivery Note\", {\n\tonload_post_render(frm) {\n\t\tfrm.toggle_display(\"naming_series\", false);\n\t},\n});\n",
+  "view": "Form"
+ }
+]
