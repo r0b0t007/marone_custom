@@ -23,9 +23,12 @@ HRMS_DEFAULT_EXPENSE_CLAIM_TYPES = ("Calls", "Food", "Medical", "Others", "Trave
 
 
 def after_install() -> None:
-	"""Set the tenant site language (French first) and set up the expense types."""
+	"""Set the tenant site language (French first), the expense types and the document numbering."""
+	from marone_custom.numbering import setup_document_naming_rules
+
 	frappe.db.set_single_value("System Settings", "language", TENANT_LANGUAGE)
 	setup_expense_claim_types()
+	setup_document_naming_rules()
 
 
 def setup_expense_claim_types() -> None:

@@ -20,6 +20,22 @@ fixtures = [
 	{"dt": "Trade Import Settings"},
 	# Legacy company tag on Item (MarOne Professional / MonQuotidien / Non assigné).
 	{"dt": "Custom Field", "filters": [["name", "in", ["Item-custom_societe_legacy"]]]},
+	# Document numbers that continue the legacy system's (CHW-109): monthly series for quotes,
+	# orders and invoices. Delivery notes, returns and credit notes: see marone_custom/numbering.py.
+	{
+		"dt": "Property Setter",
+		"filters": [
+			[
+				"name",
+				"in",
+				[
+					f"{doctype}-naming_series-{prop}"
+					for doctype in ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
+					for prop in ("options", "default")
+				],
+			]
+		],
+	},
 ]
 
 # Each item in the list will be shown as an app in the apps page
