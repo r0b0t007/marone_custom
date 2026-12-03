@@ -21,7 +21,9 @@ fixtures = [
 	# Legacy company tag on Item (MarOne Professional / MonQuotidien / Non assigné).
 	{"dt": "Custom Field", "filters": [["name", "in", ["Item-custom_societe_legacy"]]]},
 	# Document numbers (CHW-109), see marone_custom/numbering.py: legal invoice and credit note
-	# numbers at validation, one sequence per year; drafts named BROUILLON-.
+	# numbers at validation, one sequence per year; drafts named BROUILLON-. And cheques received
+	# go to their own account until cashed (CHW-110, account and mode of payment left at their
+	# defaults).
 	{"dt": "Morocco Localization Settings"},
 	# Monthly series for quotes and orders, the month taken from the day of entry (setting kept
 	# read-only); provisional series for invoice drafts.
@@ -47,6 +49,10 @@ fixtures = [
 	# Setter: hide it after ERPNext's refresh.
 	{"dt": "Client Script", "filters": [["name", "in", ["Delivery Note - Série masquée"]]]},
 ]
+
+# Role matrix (CHW-110): roles, profiles, rights, hidden costs and selling prices, report roles and
+# a few settings, applied by fake_company_brand's engine after every migrate. See the file.
+role_matrix = ["role_matrix.json"]
 
 # Each item in the list will be shown as an app in the apps page
 # add_to_apps_screen = [
