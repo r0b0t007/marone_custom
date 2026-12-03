@@ -76,6 +76,16 @@ def _account(name, parent_root_type, account_type=None):
 	)
 
 
+def _tree_leaf(doctype, root, leaf):
+	"""A leaf of a tree DocType (Item Group, Customer Group...) under its root, both created when
+	missing: a CI site has no setup wizard, so ERPNext's default trees are empty."""
+	name_field = frappe.scrub(doctype) + "_name"
+	parent_field = "parent_" + frappe.scrub(doctype)
+	if not frappe.db.exists(doctype, root):
+		frappe.get_doc({"doctype": doctype, name_field: root, "is_group": 1}).insert(ignore_permissions=True)
+	return _get_or_insert(doctype, leaf, {name_field: leaf, parent_field: root})
+
+
 def _master_data():
 	today = getdate(nowdate())
 	for party_type, account_type in (("Customer", "Receivable"), ("Supplier", "Payable")):
@@ -105,7 +115,9 @@ def _master_data():
 		},
 	)
 	warehouse = frappe.db.get_value("Warehouse", {"company": COMPANY, "is_group": 0}, "name")
-	item_group = frappe.db.get_value("Item Group", {"is_group": 0}, "name")
+	# Own groups and unit: a CI site has no setup wizard, so none of ERPNext's defaults exist.
+	item_group = _tree_leaf("Item Group", "All Item Groups", "_Test RM Groupe")
+	uom = _get_or_insert("UOM", "_Test RM Unité", {"uom_name": "_Test RM Unité"})
 	for item_code in (ITEM, ITEM_2):
 		_get_or_insert(
 			"Item",
@@ -114,7 +126,7 @@ def _master_data():
 				"item_code": item_code,
 				"item_name": item_code,
 				"item_group": item_group,
-				"stock_uom": frappe.db.get_value("UOM", {"enabled": 1}, "name"),
+				"stock_uom": uom,
 				"is_stock_item": 1,
 			},
 		)
@@ -138,8 +150,8 @@ def _master_data():
 		CUSTOMER,
 		{
 			"customer_name": CUSTOMER,
-			"customer_group": frappe.db.get_value("Customer Group", {"is_group": 0}, "name"),
-			"territory": frappe.db.get_value("Territory", {"is_group": 0}, "name"),
+			"customer_group": _tree_leaf("Customer Group", "All Customer Groups", "_Test RM Clients"),
+			"territory": _tree_leaf("Territory", "All Territories", "_Test RM Territoire"),
 		},
 	)
 	_get_or_insert(
@@ -147,7 +159,7 @@ def _master_data():
 		SUPPLIER,
 		{
 			"supplier_name": SUPPLIER,
-			"supplier_group": frappe.db.get_value("Supplier Group", {"is_group": 0}, "name"),
+			"supplier_group": _tree_leaf("Supplier Group", "All Supplier Groups", "_Test RM Fournisseurs"),
 		},
 	)
 	return warehouse
