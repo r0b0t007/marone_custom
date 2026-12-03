@@ -91,6 +91,8 @@ def _master_data():
 				"year_end_date": f"{today.year}-12-31",
 			}
 		).insert(ignore_permissions=True)
+	# A new company makes its warehouses; ERPNext's setup wizard creates this type, a CI site has none.
+	_get_or_insert("Warehouse Type", "Transit", {"name": "Transit"})
 	_get_or_insert(
 		"Company",
 		COMPANY,
