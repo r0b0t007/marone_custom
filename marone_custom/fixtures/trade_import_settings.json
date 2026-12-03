@@ -4,12 +4,9 @@
   "docstatus": 0,
   "doctype": "Trade Import Settings",
   "enable_stock_comptable": 1,
-  "limiter_commerciaux": 0,
-  "modified": "2026-12-03 12:00:00.000000",
+  "modified": "2026-11-25 16:41:33.922640",
   "name": "Trade Import Settings",
   "require_delivery_note_before_invoice": 1,
-  "role_commercial_limite": "Commercial",
-  "role_vente_sous_prix_liste": "Direction",
   "supplier_currencies": [
    {
     "currency": "USD"
