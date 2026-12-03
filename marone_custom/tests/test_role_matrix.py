@@ -18,6 +18,8 @@ from frappe.utils import add_days, flt, getdate, nowdate
 COMPANY = "_Test RM Société"
 ABBR = "_TRMS"
 ITEM = "_Test RM Article"
+ITEM_2 = "_Test RM Article 2"
+SELLING = "_Test RM Vente"
 CUSTOMER = "_Test RM Client"
 SUPPLIER = "_Test RM Fournisseur"
 COST_LEVEL = 5
@@ -102,17 +104,33 @@ def _master_data():
 	)
 	warehouse = frappe.db.get_value("Warehouse", {"company": COMPANY, "is_group": 0}, "name")
 	item_group = frappe.db.get_value("Item Group", {"is_group": 0}, "name")
+	for item_code in (ITEM, ITEM_2):
+		_get_or_insert(
+			"Item",
+			item_code,
+			{
+				"item_code": item_code,
+				"item_name": item_code,
+				"item_group": item_group,
+				"stock_uom": frappe.db.get_value("UOM", {"enabled": 1}, "name"),
+				"is_stock_item": 1,
+			},
+		)
 	_get_or_insert(
-		"Item",
-		ITEM,
-		{
-			"item_code": ITEM,
-			"item_name": ITEM,
-			"item_group": item_group,
-			"stock_uom": frappe.db.get_value("UOM", {"enabled": 1}, "name"),
-			"is_stock_item": 1,
-		},
+		"Price List",
+		SELLING,
+		{"price_list_name": SELLING, "enabled": 1, "selling": 1, "currency": "MAD"},
 	)
+	for item_code, rate in ((ITEM, 100), (ITEM_2, 70)):
+		if not frappe.db.exists("Item Price", {"item_code": item_code, "price_list": SELLING}):
+			frappe.get_doc(
+				{
+					"doctype": "Item Price",
+					"item_code": item_code,
+					"price_list": SELLING,
+					"price_list_rate": rate,
+				}
+			).insert(ignore_permissions=True)
 	_get_or_insert(
 		"Customer",
 		CUSTOMER,
@@ -153,6 +171,43 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		frappe.db.rollback()
 		frappe.clear_cache()
 		super().tearDown()
+
+	def _receive(self, item_code, qty, rate, warehouse=None):
+		se = frappe.get_doc(
+			{
+				"doctype": "Stock Entry",
+				"stock_entry_type": "Material Receipt",
+				"company": COMPANY,
+				"items": [
+					{
+						"item_code": item_code,
+						"t_warehouse": warehouse or self.warehouse,
+						"qty": qty,
+						"basic_rate": rate,
+					}
+				],
+			}
+		).insert()
+		se.submit()
+
+	def _purchase_order(self):
+		po = frappe.get_doc(
+			{
+				"doctype": "Purchase Order",
+				"company": COMPANY,
+				"supplier": SUPPLIER,
+				"currency": "MAD",
+				"transaction_date": nowdate(),
+				"schedule_date": add_days(nowdate(), 3),
+				"set_warehouse": self.warehouse,
+				"items": [
+					{"item_code": ITEM, "warehouse": self.warehouse, "qty": 10, "rate": 50},
+					{"item_code": ITEM_2, "warehouse": self.warehouse, "qty": 5, "rate": 80},
+				],
+			}
+		).insert()
+		po.submit()
+		return po
 
 	def _sales_order(self):
 		so = frappe.get_doc(
@@ -277,6 +332,127 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 					parenttype="Purchase Receipt", user=user
 				)
 				self.assertEqual(field in permitted, sees_costs, f"{user} {child}.{field}")
+
+	def test_saved_receipt_drafts_take_rates_from_the_order(self):
+		po = self._purchase_order()
+		pr = make_purchase_receipt(po.name)
+		second = pr.items.pop(1).as_dict()
+		frappe.set_user(self.direction)
+		pr.insert()
+		# a row added to the saved draft: its rate comes from its order line, not 0
+		pr = frappe.get_doc("Purchase Receipt", pr.name)
+		pr.append(
+			"items",
+			{
+				k: second[k]
+				for k in (
+					"item_code",
+					"qty",
+					"uom",
+					"stock_uom",
+					"conversion_factor",
+					"warehouse",
+					"purchase_order",
+					"purchase_order_item",
+				)
+			},
+		)
+		pr.items[1].rate = 0
+		pr.save()
+		frappe.set_user("Administrator")
+		pr.reload()
+		self.assertEqual([flt(row.rate) for row in pr.items], [50, 80])
+
+		# without its order line, the Direction cannot submit a receipt (it cannot see the price)
+		frappe.set_user(self.direction)
+		free = frappe.get_doc(
+			{
+				"doctype": "Purchase Receipt",
+				"company": COMPANY,
+				"supplier": SUPPLIER,
+				"currency": "MAD",
+				"posting_date": nowdate(),
+				"set_warehouse": self.warehouse,
+				"items": [{"item_code": ITEM, "warehouse": self.warehouse, "qty": 3, "rate": 40}],
+			}
+		).insert()
+		with self.assertRaises(frappe.PermissionError):
+			free.submit()
+		frappe.set_user("Administrator")
+
+	def test_saved_stock_drafts_fetch_hidden_amounts_again(self):
+		other = next(
+			name
+			for name, kind in frappe.get_all(
+				"Warehouse",
+				filters={"company": COMPANY, "is_group": 0, "name": ("!=", self.warehouse)},
+				fields=["name", "warehouse_type"],
+				as_list=True,
+			)
+			if kind != "Transit"
+		)
+		self._receive(ITEM, 10, 50)
+		self._receive(ITEM_2, 10, 80)
+
+		# a delivery note row added by the Magasinier: price list price, not 0
+		dn = frappe.get_doc(
+			{
+				"doctype": "Delivery Note",
+				"company": COMPANY,
+				"customer": CUSTOMER,
+				"currency": "MAD",
+				"selling_price_list": SELLING,
+				"posting_date": nowdate(),
+				"items": [{"item_code": ITEM, "warehouse": self.warehouse, "qty": 1}],
+			}
+		).insert()
+		self.assertEqual(flt(dn.items[0].rate), 100)
+		frappe.set_user(self.magasinier)
+		dn = frappe.get_doc("Delivery Note", dn.name)
+		dn.append("items", {"item_code": ITEM_2, "warehouse": self.warehouse, "qty": 2, "rate": 0})
+		dn.save()
+		frappe.set_user("Administrator")
+		dn.reload()
+		self.assertEqual([flt(row.rate) for row in dn.items], [100, 70])
+
+		# a transfer row whose item changes: the new item's valuation, not the old one's
+		frappe.set_user(self.magasinier)
+		se = frappe.get_doc(
+			{
+				"doctype": "Stock Entry",
+				"stock_entry_type": "Material Transfer",
+				"company": COMPANY,
+				"items": [{"item_code": ITEM, "s_warehouse": self.warehouse, "t_warehouse": other, "qty": 2}],
+			}
+		).insert()
+		se = frappe.get_doc("Stock Entry", se.name)
+		se.items[0].item_code = ITEM_2
+		se.save()
+		frappe.set_user("Administrator")
+		se.reload()
+		self.assertEqual(flt(se.items[0].basic_rate), 80)
+
+		# a stock count saved at one valuation and submitted later: no revaluation by the Direction
+		frappe.set_user(self.magasinier)
+		count = frappe.get_doc(
+			{
+				"doctype": "Stock Reconciliation",
+				"company": COMPANY,
+				"purpose": "Stock Reconciliation",
+				"posting_date": nowdate(),
+				"set_posting_time": 1,
+				"posting_time": "23:59:00",
+				"items": [{"item_code": ITEM, "warehouse": self.warehouse, "qty": 12, "valuation_rate": 30}],
+			}
+		).insert()
+		frappe.set_user("Administrator")
+		self._receive(ITEM, 10, 60)  # the average moves to 55
+		frappe.set_user(self.direction)
+		count = frappe.get_doc("Stock Reconciliation", count.name)
+		count.submit()
+		frappe.set_user("Administrator")
+		count.reload()
+		self.assertEqual(flt(count.items[0].valuation_rate), 55)
 
 	def test_stock_values_and_reports(self):
 		self._read_meta_from_db()

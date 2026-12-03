@@ -194,6 +194,14 @@ MATRIX_ROLES = ("Direction", "Gestionnaire", "Commercial", "Magasinier", "Propri
 
 
 def execute():
+	# without the engine nothing would rebuild the hidden fields: stop the migrate instead
+	try:
+		from fake_company_brand.role_matrix import apply_matrices
+	except ImportError:
+		raise Exception(
+			"marone_custom needs fake_company_brand with its role matrix engine (CHW-110): "
+			"update fake_company_brand before migrating."
+		) from None
 	for doctype, fieldnames in EXPORTED.items():
 		for fieldname in fieldnames:
 			name = frappe.db.get_value(
