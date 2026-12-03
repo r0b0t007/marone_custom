@@ -116,6 +116,8 @@ def _master_data():
 	)
 	warehouse = frappe.db.get_value("Warehouse", {"company": COMPANY, "is_group": 0}, "name")
 	# Own groups and unit: a CI site has no setup wizard, so none of ERPNext's defaults exist.
+	for entry_type in ("Material Receipt", "Material Transfer"):
+		_get_or_insert("Stock Entry Type", entry_type, {"name": entry_type, "purpose": entry_type})
 	item_group = _tree_leaf("Item Group", "All Item Groups", "_Test RM Groupe")
 	uom = _get_or_insert("UOM", "_Test RM Unité", {"uom_name": "_Test RM Unité"})
 	for item_code in (ITEM, ITEM_2):
