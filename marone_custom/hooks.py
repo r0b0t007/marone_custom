@@ -48,6 +48,9 @@ fixtures = [
 	# ERPNext shows the naming series again on a new delivery note, despite the hidden Property
 	# Setter: hide it after ERPNext's refresh.
 	{"dt": "Client Script", "filters": [["name", "in", ["Delivery Note - Série masquée"]]]},
+	# Brand (CHW-123): name, logos (public/images/brand), colours, font, login and e-mail texts,
+	# applied by fake_company_brand.branding. Also holds the Flow switch (CHW-386, Flow hidden).
+	{"dt": "Fake Company Brand Settings"},
 ]
 
 # Role matrix (CHW-110): roles, profiles, rights, hidden costs and selling prices, report roles and
