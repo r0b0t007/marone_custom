@@ -6,3 +6,4 @@
 # Patches added in this section will be executed after doctypes are migrated
 marone_custom.patches.v0_1.setup_expense_claim_types
 marone_custom.patches.v0_1.setup_document_numbering
+marone_custom.patches.v0_1.setup_payment_approvals

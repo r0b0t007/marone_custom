@@ -271,6 +271,11 @@ after_install = "marone_custom.install.after_install"
 # ---------------
 # Hook on document methods and events
 
+# Cheque account for a company once ERPNext has created its chart (CHW-110, see install.py).
+doc_events = {
+	"Company": {"on_update": "marone_custom.install.company_saved"},
+}
+
 # doc_events = {
 # 	"*": {
 # 		"on_update": "method",
