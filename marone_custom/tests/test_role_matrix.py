@@ -363,6 +363,32 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		pr.reload()
 		self.assertEqual([flt(row.rate) for row in pr.items], [50, 80])
 
+		# what changes the stock value without showing it is refused: another unit than the order's,
+		# a valuation charge or a header discount that the order does not have
+		for change in ("unit", "charge", "discount"):
+			frappe.set_user("Administrator")
+			pr = make_purchase_receipt(po.name)  # mapped for the Direction, which cannot read orders
+			frappe.set_user(self.direction)
+			if change == "unit":
+				pr.items[0].conversion_factor = 12
+			elif change == "charge":
+				pr.append(
+					"taxes",
+					{
+						"category": "Valuation",
+						"add_deduct_tax": "Add",
+						"charge_type": "On Net Total",
+						"account_head": _account("_Test RM Fret", "Expense"),
+						"description": "Fret",
+						"rate": 30,
+					},
+				)
+			else:
+				pr.additional_discount_percentage = 10
+			with self.assertRaises(frappe.PermissionError, msg=change):
+				pr.insert()
+		frappe.set_user("Administrator")
+
 		# without its order line, the Direction cannot submit a receipt (it cannot see the price)
 		frappe.set_user(self.direction)
 		free = frappe.get_doc(
@@ -414,6 +440,41 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		dn.reload()
 		self.assertEqual([flt(row.rate) for row in dn.items], [100, 70])
+
+		# a row moved to another warehouse keeps its negotiated price (60, list price 70)
+		dn = frappe.get_doc(
+			{
+				"doctype": "Delivery Note",
+				"company": COMPANY,
+				"customer": CUSTOMER,
+				"currency": "MAD",
+				"selling_price_list": SELLING,
+				"posting_date": nowdate(),
+				"items": [{"item_code": ITEM_2, "warehouse": self.warehouse, "qty": 1, "rate": 60}],
+			}
+		).insert()
+		frappe.set_user(self.magasinier)
+		dn = frappe.get_doc("Delivery Note", dn.name)
+		dn.items[0].warehouse = other
+		dn.save()
+		frappe.set_user("Administrator")
+		dn.reload()
+		self.assertEqual(flt(dn.items[0].rate), 60)
+
+		# a stock count line with no stock history is an opening: the owner's, refused here
+		frappe.set_user(self.magasinier)
+		opening = frappe.get_doc(
+			{
+				"doctype": "Stock Reconciliation",
+				"company": COMPANY,
+				"purpose": "Stock Reconciliation",
+				"posting_date": nowdate(),
+				"items": [{"item_code": ITEM_2, "warehouse": other, "qty": 5, "valuation_rate": 960}],
+			}
+		)
+		with self.assertRaises(frappe.PermissionError):
+			opening.insert()
+		frappe.set_user("Administrator")
 
 		# a transfer row whose item changes: the new item's valuation, not the old one's
 		frappe.set_user(self.magasinier)

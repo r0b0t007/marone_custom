@@ -5,8 +5,9 @@
   "Codes: r read (+report, print, email, select, export), v read without report/export, l select only (Direction and Magasinier pick the supplier of a receipt without opening suppliers), w write, c create, s submit, x cancel+amend.",
   "The owner's profile also gets trade_import's Responsable Import role, which carries Dossier Importation and Type Frais Importation: they are not in this matrix.",
   "Stock Reconciliation: the owner reads it and sees its valuation (level 5), but creates and submits counts through the Direction role: an owner user gets both the Propriétaire and the Direction profiles (opening valuations). Item opening stock is hidden with the costs, so a new item made by the Direction never asks for a valuation it cannot see.",
-  "Hidden amounts: costs, valuation and margins at level 5, selling prices at level 6. Inside child tables the hidden fields include input fields (rates, valuation_rate, allow_zero_valuation_rate), and on Item two input fields (valuation_rate, opening_stock): a user without write at the level never types them. On saved drafts the engine's guard (the 'guard' of each group) copies a new or re-keyed row's amounts from its order line, or empties them so ERPNext fetches them again (price list, valuation); it always fetches a stock count's valuation again for those users (the owner, who writes level 5, can revalue), and refuses the submit of a receipt row without its purchase order line.",
-  "Accounts User and Accounts Manager write level 6 (Accounts Manager level 5 too): they write invoices and tax templates, whose tax rows would otherwise be reset.",
+  "Hidden amounts: costs, valuation and margins at level 5, selling prices at level 6. Inside child tables the hidden fields include input fields (rates, tax rates, valuation_rate, allow_zero_valuation_rate, set_basic_rate_manually), and on Item two input fields (valuation_rate, opening_stock): a user without write at the level never types them. For those users the engine's guard (each group's 'guard'): a new or re-keyed row (item, unit, conversion factor) of a saved draft takes its price inputs from its order line, or has them fetched again (price list, valuation); a unit or conversion factor different from the order line is refused; a stock count's valuation and a stock entry's basic rate are always fetched again (the owner, who writes level 5, can revalue); a stock count line with no stock history is refused (openings are the owner's); a receipt's header discount and tax rows must be those of its purchase orders (none without an order), and its submit needs the order line. The guard relies on maintain_same_rate / maintain_same_sales_rate with Stop below.",
+  "Accounts User and Accounts Manager write levels 5 and 6: they write invoices and tax templates, whose tax rows would otherwise be reset.",
+  "Settings are applied once and only when empty (see the engine): a later manual change is kept. Same-rate checks stop on a price different from the order; the owner (buying) and the Direction (selling) may override, to book a real supplier invoice price or a renegotiated sale.",
   "Trade Import Settings values live in fixtures/trade_import_settings.json (that fixture rewrites the whole single at each migrate), not here.",
   "Known limits: a whitelisted method that returns a cost (get_item_details valuation_rate, stock_reconciliation.get_stock_balance_for) still answers to any role allowed to call it; a mapped document (Create > Delivery Note from an order) reaches the browser with its hidden values; header discount_amount and additional_discount_percentage stay visible on delivery notes (parent input fields are not hidden, or new documents would lose them); the version history sent with a form and Jinja print formats are not filtered."
  ],
@@ -74,30 +75,43 @@
   {
    "_label": "Purchase costs, valuation and margins: the owner and the accountant.",
    "level": 5,
-   "readers": {"Propriétaire": "rw", "Comptable": "r", "System Manager": "rw", "Accounts Manager": "rw"},
+   "readers": {"Propriétaire": "rw", "Comptable": "r", "System Manager": "rw", "Accounts Manager": "rw", "Accounts User": "rw"},
    "fields": {
     "Item": ["valuation_rate", "last_purchase_rate", "opening_stock"],
     "Quotation Item": ["valuation_rate", "gross_profit"],
     "Sales Order Item": ["valuation_rate", "gross_profit"],
-    "Delivery Note Item": ["incoming_rate"],
+    "Delivery Note Item": ["incoming_rate", "allow_zero_valuation_rate"],
     "Sales Invoice Item": ["incoming_rate"],
     "Packed Item": ["incoming_rate"],
     "Stock Entry": ["*currency"],
-    "Stock Entry Detail": ["*currency", "allow_zero_valuation_rate"],
+    "Stock Entry Detail": ["*currency", "allow_zero_valuation_rate", "set_basic_rate_manually", "valuation_type"],
     "Landed Cost Taxes and Charges": ["*currency"],
     "Stock Reconciliation": ["*currency"],
     "Stock Reconciliation Item": ["*currency", "allow_zero_valuation_rate"],
     "Purchase Receipt": ["*currency", "in_words", "base_in_words"],
     "Purchase Receipt Item": ["*currency", "allow_zero_valuation_rate"],
-    "Purchase Taxes and Charges": ["*currency"],
+    "Purchase Taxes and Charges": ["*currency", "rate"],
     "Bin": ["*valuation"],
     "Stock Ledger Entry": ["*currency", "*valuation"]
    },
    "guard": {
-    "row_keys": ["item_code", "uom", "conversion_factor", "warehouse", "s_warehouse", "t_warehouse", "batch_no"],
-    "copy_from": {"Purchase Receipt Item": ["purchase_order_item", "Purchase Order Item"]},
-    "refetch_always": {"Stock Reconciliation Item": ["valuation_rate"]},
-    "submit_requires": {"Purchase Receipt Item": "purchase_order_item"}
+    "row_keys": ["item_code", "uom", "conversion_factor"],
+    "copy_from": {"Purchase Receipt Item": {"link": "purchase_order_item", "from": "Purchase Order Item", "parent_field": "purchase_order"}},
+    "same_as_source": ["uom", "conversion_factor"],
+    "refetch_always": {"Stock Reconciliation Item": ["valuation_rate"], "Stock Entry Detail": ["basic_rate"]},
+    "submit_requires": {"Purchase Receipt Item": "purchase_order_item"},
+    "require_existing": {
+     "Stock Reconciliation Item": {"doctype": "Stock Ledger Entry", "match": {"item_code": "item_code", "warehouse": "warehouse"}, "filters": {"is_cancelled": 0}}
+    },
+    "source_lock": {
+     "Purchase Receipt": {
+      "rows": ["items", "purchase_order"],
+      "from": "Purchase Order",
+      "fields": ["apply_discount_on", "additional_discount_percentage", "discount_amount"],
+      "unless": {"discount_amount": "additional_discount_percentage"},
+      "tables": {"taxes": ["charge_type", "category", "add_deduct_tax", "account_head", "rate", "included_in_print_rate"]}
+     }
+    }
    }
   },
   {
@@ -124,8 +138,9 @@
     "Sales Taxes and Charges": ["*currency"]
    },
    "guard": {
-    "row_keys": ["item_code", "uom", "conversion_factor", "warehouse", "batch_no"],
-    "copy_from": {"Delivery Note Item": ["so_detail", "Sales Order Item"]}
+    "row_keys": ["item_code", "uom", "conversion_factor"],
+    "copy_from": {"Delivery Note Item": {"link": "so_detail", "from": "Sales Order Item", "parent_field": "against_sales_order"}},
+    "same_as_source": ["uom", "conversion_factor"]
    }
   }
  ],
@@ -142,7 +157,7 @@
  },
  "settings": {
   "Accounts Settings": {"credit_controller": "Direction"},
-  "Selling Settings": {"maintain_same_sales_rate": 1},
-  "Buying Settings": {"maintain_same_rate": 1}
+  "Selling Settings": {"maintain_same_sales_rate": 1, "maintain_same_rate_action": "Stop", "role_to_override_stop_action": "Direction"},
+  "Buying Settings": {"maintain_same_rate": 1, "maintain_same_rate_action": "Stop", "role_to_override_stop_action": "Propriétaire"}
  }
 }
