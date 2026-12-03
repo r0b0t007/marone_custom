@@ -1,0 +1,26 @@
+[
+ {
+  "afficher_flow": 0,
+  "couleur_encre": "#222222",
+  "couleur_encre_secondaire": "#6B5A58",
+  "couleur_fond": "#FDF8F4",
+  "couleur_principale": "#BE3343",
+  "couleur_texte_principale": "#FFFFFF",
+  "docstatus": 0,
+  "doctype": "Fake Company Brand Settings",
+  "favicon": "/assets/marone_custom/images/brand/marone-favicon-64.png",
+  "image_chargement": null,
+  "logo_fond_clair": "/assets/marone_custom/images/brand/marone-logo-color.svg",
+  "logo_fond_sombre": "/assets/marone_custom/images/brand/marone-logo-on-dark.svg",
+  "masquer_powered_by": 1,
+  "modified": "2026-12-03 19:00:00.000000",
+  "name": "Fake Company Brand Settings",
+  "nom_application": "Marone Gestion",
+  "pied_email": "Marone Professional · <a href=\"https://maroneprofessional.com\" rel=\"noopener noreferrer\">maroneprofessional.com</a>",
+  "police": "Jost, \"Century Gothic\", Futura, system-ui, sans-serif",
+  "sous_titre_connexion": "Marone Professional · Be Creative",
+  "symbole": "/assets/marone_custom/images/brand/marone-mark-color.svg",
+  "titre_connexion": "Marone Gestion",
+  "url_feuille_police": "https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap"
+ }
+]

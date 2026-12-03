@@ -30,7 +30,8 @@
   "Sales Invoice": {"Direction": "rwcsx", "Gestionnaire": "rwcs", "Propriétaire": "r", "Comptable": "r"},
   "Payment Entry": {"Direction": "rwcsx", "Gestionnaire": "rwcs", "Propriétaire": "rwcsx", "Comptable": "r"},
 
-  "Item": {"Direction": "rwc", "Propriétaire": "rwc", "Gestionnaire": "r", "Commercial": "r", "Magasinier": "r", "Comptable": "r"},
+  "Item": {"Direction": "rwci", "Propriétaire": "rwci", "Gestionnaire": "r", "Commercial": "r", "Magasinier": "r", "Comptable": "r"},
+  "Data Import": {"Direction": "rwc", "Propriétaire": "rwc"},
   "Item Price": {"Propriétaire": "rwc", "Comptable": "r"},
   "Price List": {"Propriétaire": "rwc", "Direction": "r", "Gestionnaire": "r", "Commercial": "r", "Comptable": "r"},
 
