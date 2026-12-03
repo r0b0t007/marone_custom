@@ -531,6 +531,22 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		count.reload()
 		self.assertEqual(flt(count.items[0].valuation_rate), 55)
 
+	def test_direction_and_owner_import_items(self):
+		"""CHW-113: Direction and Propriétaire import items through Data Import."""
+		for user in (self.direction, self.proprietaire):
+			with self.subTest(user=user):
+				self.assertTrue(frappe.has_permission("Item", "import", user=user))
+				self.assertTrue(frappe.has_permission("Data Import", "create", user=user))
+		self.assertFalse(frappe.has_permission("Item", "import", user=self.magasinier))
+		self.assertFalse(frappe.has_permission("Data Import", "create", user=self.magasinier))
+
+		frappe.set_user(self.direction)
+		data_import = frappe.get_doc(
+			{"doctype": "Data Import", "reference_doctype": "Item", "import_type": "Insert New Records"}
+		).insert()
+		frappe.set_user("Administrator")
+		self.assertEqual(data_import.reference_doctype, "Item")
+
 	def test_stock_values_and_reports(self):
 		self._read_meta_from_db()
 		for doctype, field in (
