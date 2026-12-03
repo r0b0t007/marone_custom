@@ -154,7 +154,7 @@ def _master_data():
 class TestTenantRoleMatrix(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
-		apply_matrices(load_matrices(), commit=False)
+		apply_matrices(load_matrices())
 		self.warehouse = _master_data()
 		self.magasinier = _user("_test_rm_magasinier@example.com", "Magasinier")
 		self.direction = _user("_test_rm_direction@example.com", "Direction")
