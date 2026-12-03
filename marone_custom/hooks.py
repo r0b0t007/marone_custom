@@ -12,6 +12,68 @@ required_apps = ["erpnext", "hrms", "morocco_localization", "trade_import", "fak
 
 # Fixtures
 # ------------------
+
+# Role matrix v3 (owner-only purchasing and costs). The rights were set on test.local and exported.
+ROLE_MATRIX_ROLES = ["Direction", "Gestionnaire", "Commercial", "Magasinier", "Propriétaire", "Comptable"]
+ROLE_MATRIX_DOCTYPES = [
+	"Account",
+	"Address",
+	"Bin",
+	"Brand",
+	"Company",
+	"Contact",
+	"Cost Center",
+	"Currency",
+	"Customer",
+	"Customer Group",
+	"Delivery Note",
+	"Dossier Importation",
+	"Fiscal Year",
+	"GL Entry",
+	"Item",
+	"Item Group",
+	"Item Price",
+	"Journal Entry",
+	"Landed Cost Voucher",
+	"Letter Head",
+	"Material Request",
+	"Mode of Payment",
+	"Payment Entry",
+	"Payment Ledger Entry",
+	"Payment Terms Template",
+	"Price List",
+	"Purchase Invoice",
+	"Purchase Order",
+	"Purchase Receipt",
+	"Purchase Taxes and Charges Template",
+	"Quotation",
+	"Sales Invoice",
+	"Sales Order",
+	"Sales Person",
+	"Sales Taxes and Charges Template",
+	"Stock Entry",
+	"Stock Ledger Entry",
+	"Stock Reconciliation",
+	"Supplier",
+	"Supplier Group",
+	"Supplier Quotation",
+	"Terms and Conditions",
+	"Territory",
+	"Type Frais Importation",
+	"UOM",
+	"Warehouse",
+]
+ROLE_MATRIX_REPORTS = [
+	"Accounts Payable",
+	"Accounts Receivable",
+	"General Ledger",
+	"Gross Profit",
+	"Purchase Register",
+	"Sales Register",
+	"Stock Balance",
+	"Stock Ledger",
+	"Stock Projected Qty",
+]
 # Tenant values for generic apps. Export with:
 #   bench --site marone.localhost export-fixtures --app marone_custom
 
@@ -24,10 +86,12 @@ fixtures = [
 	# numbers at validation, one sequence per year; drafts named BROUILLON-.
 	{"dt": "Morocco Localization Settings"},
 	# Monthly series for quotes and orders, the month taken from the day of entry (setting kept
-	# read-only); provisional series for invoice drafts.
+	# read-only); provisional series for invoice drafts. And the role matrix's hidden amounts:
+	# every permlevel Property Setter (purchase costs at 1, selling prices on delivery notes and
+	# orders at 2, see ROLE_MATRIX below).
 	{
 		"dt": "Property Setter",
-		"filters": [
+		"or_filters": [
 			[
 				"name",
 				"in",
@@ -40,9 +104,17 @@ fixtures = [
 					"Delivery Note-naming_series-hidden",
 					"Global Defaults-use_posting_datetime_for_naming_documents-read_only",
 				],
-			]
+			],
+			["property", "=", "permlevel"],
 		],
 	},
+	# Role matrix v3 (who does what, who sees costs): six roles, one role profile each, their rights
+	# per document type (Custom DocPerm replaces the standard rights of those document types, so the
+	# file also holds the standard roles' rows), and the reports limited to some roles.
+	{"dt": "Role", "filters": [["name", "in", ROLE_MATRIX_ROLES]]},
+	{"dt": "Role Profile", "filters": [["name", "in", ROLE_MATRIX_ROLES]]},
+	{"dt": "Custom DocPerm", "filters": [["parent", "in", ROLE_MATRIX_DOCTYPES]]},
+	{"dt": "Custom Role", "filters": [["report", "in", ROLE_MATRIX_REPORTS]]},
 	# ERPNext shows the naming series again on a new delivery note, despite the hidden Property
 	# Setter: hide it after ERPNext's refresh.
 	{"dt": "Client Script", "filters": [["name", "in", ["Delivery Note - Série masquée"]]]},
