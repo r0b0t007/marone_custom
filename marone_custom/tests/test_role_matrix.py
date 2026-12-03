@@ -1,9 +1,12 @@
 """The tenant role matrix, tried as real users (CHW-110).
 
 Everything here is fictional and rolled back after each test: the site may hold real records, so the
-tests create their own company, warehouse, customer, supplier and item, and never read others.
+tests create their own company, warehouse, customer, supplier and item; they only link them to
+existing groups, territories and units, and never read or change other records.
 The matrix is applied inside the test's transaction, the way after_migrate applies it.
 """
+
+from unittest.mock import patch
 
 import frappe
 from erpnext.buying.doctype.purchase_order.purchase_order import make_purchase_receipt
@@ -19,6 +22,13 @@ CUSTOMER = "_Test RM Client"
 SUPPLIER = "_Test RM Fournisseur"
 COST_LEVEL = 5
 PRICE_LEVEL = 6
+
+
+def _uncached_meta():
+	"""Read metadata from the database, not the shared cache: other processes of the bench (workers,
+	web) can cache the committed meta again between this transaction's changes and the reads."""
+	get_meta = frappe.get_meta
+	return patch("frappe.get_meta", lambda doctype, cached=True: get_meta(doctype, cached=False))
 
 
 def _user(email, *roles):
@@ -133,6 +143,11 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		self.gestionnaire = _user("_test_rm_gestionnaire@example.com", "Gestionnaire")
 		self.proprietaire = _user("_test_rm_proprietaire@example.com", "Propriétaire")
 
+	def _read_meta_from_db(self):
+		meta = _uncached_meta()
+		meta.start()
+		self.addCleanup(meta.stop)
+
 	def tearDown(self):
 		frappe.set_user("Administrator")
 		frappe.db.rollback()
@@ -182,6 +197,7 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		self.assertEqual(flt(dn.grand_total), flt(so.grand_total))
 
 		# the Magasinier does not read selling prices or costs; the Gestionnaire reads prices
+		self._read_meta_from_db()
 		for user, sees_prices in ((self.magasinier, False), (self.gestionnaire, True)):
 			levels = frappe.get_meta("Delivery Note").get_permlevel_access("read", user=user)
 			self.assertEqual(PRICE_LEVEL in levels, sees_prices, user)
@@ -245,6 +261,7 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 			# (500 - 50 discount) / 10 + 100 / 10
 			self.assertEqual(flt(pr.items[0].valuation_rate), 55, user)
 
+		self._read_meta_from_db()
 		for user, sees_costs in ((self.direction, False), (self.proprietaire, True)):
 			self.assertEqual(
 				COST_LEVEL in frappe.get_meta("Purchase Receipt").get_permlevel_access("read", user=user),
@@ -262,6 +279,7 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 				self.assertEqual(field in permitted, sees_costs, f"{user} {child}.{field}")
 
 	def test_stock_values_and_reports(self):
+		self._read_meta_from_db()
 		for doctype, field in (
 			("Bin", "valuation_rate"),
 			("Bin", "stock_value"),

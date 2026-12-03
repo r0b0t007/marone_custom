@@ -4,8 +4,8 @@
   "Applied after every migrate by fake_company_brand.role_matrix (see its docstring for the format and semantics).",
   "Codes: r read (+report, print, email, select, export), v read without report/export, l select only (Direction and Magasinier pick the supplier of a receipt without opening suppliers), w write, c create, s submit, x cancel+amend.",
   "The owner's profile also gets trade_import's Responsable Import role, which carries Dossier Importation and Type Frais Importation: they are not in this matrix.",
-  "Stock Reconciliation: the owner reads it and sees its valuation (level 5), but creates and submits counts through the Direction role, which an owner user is expected to hold too (opening valuations).",
-  "Known limits: a whitelisted method that returns a cost (get_item_details valuation_rate, stock_reconciliation.get_stock_balance_for) still answers to any role allowed to call it; header discount_amount and additional_discount_percentage stay visible on delivery notes (input fields are never hidden, or new documents would lose them)."
+  "Stock Reconciliation: the owner reads it and sees its valuation (level 5), but creates and submits counts through the Direction role: an owner user gets both the Propriétaire and the Direction profiles (opening valuations). Item opening stock is hidden with the costs, so a new item made by the Direction never asks for a valuation it cannot see.",
+  "Known limits: a whitelisted method that returns a cost (get_item_details valuation_rate, stock_reconciliation.get_stock_balance_for) still answers to any role allowed to call it; header discount_amount and additional_discount_percentage stay visible on delivery notes (input fields are never hidden, or new documents would lose them); the version history sent with a form and Jinja print formats are not filtered; a Magasinier who changes the item or unit of a row of a saved draft keeps its old price (see the engine docstring)."
  ],
  "roles": ["Direction", "Gestionnaire", "Commercial", "Magasinier", "Propriétaire", "Comptable"],
  "profiles": {
@@ -73,7 +73,7 @@
    "level": 5,
    "readers": {"Propriétaire": "rw", "Comptable": "r", "System Manager": "rw", "Accounts Manager": "r"},
    "fields": {
-    "Item": ["valuation_rate", "last_purchase_rate"],
+    "Item": ["valuation_rate", "last_purchase_rate", "opening_stock"],
     "Quotation Item": ["valuation_rate", "gross_profit"],
     "Sales Order Item": ["valuation_rate", "gross_profit"],
     "Delivery Note Item": ["incoming_rate"],
