@@ -29,6 +29,7 @@
   "Delivery Note": {"Direction": "rwcsx", "Gestionnaire": "rwcsx", "Magasinier": "rwcs", "Propriétaire": "r", "Comptable": "r"},
   "Sales Invoice": {"Direction": "rwcsx", "Gestionnaire": "rwcs", "Propriétaire": "r", "Comptable": "r"},
   "Payment Entry": {"Direction": "rwcsx", "Gestionnaire": "rwcs", "Propriétaire": "rwcsx", "Comptable": "r"},
+  "Bank Account": {"Direction": "v", "Gestionnaire": "v", "Propriétaire": "v", "Comptable": "r"},
 
   "Item": {"Direction": "rwci", "Propriétaire": "rwci", "Gestionnaire": "r", "Commercial": "r", "Magasinier": "r", "Comptable": "r"},
   "Data Import": {"Direction": "rwc", "Propriétaire": "rwc"},
