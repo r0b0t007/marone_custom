@@ -9,7 +9,8 @@
   "Accounts User and Accounts Manager write levels 5 and 6: they write invoices and tax templates, whose tax rows would otherwise be reset.",
   "Settings are applied once and only when empty (see the engine): a later manual change is kept. Same-rate checks stop on a price different from the order; the owner (buying) and the Direction (selling) may override, to book a real supplier invoice price or a renegotiated sale.",
   "Trade Import Settings values live in fixtures/trade_import_settings.json (that fixture rewrites the whole single at each migrate), not here.",
-  "Known limits: a whitelisted method that returns a cost (get_item_details valuation_rate, stock_reconciliation.get_stock_balance_for) still answers to any role allowed to call it; a mapped document (Create > Delivery Note from an order) reaches the browser with its hidden values; header discount_amount and additional_discount_percentage stay visible on delivery notes (parent input fields are not hidden, or new documents would lose them); the version history sent with a form and Jinja print formats are not filtered."
+  "Known limits: a whitelisted method that returns a cost (get_item_details valuation_rate, stock_reconciliation.get_stock_balance_for) still answers to any role allowed to call it; a mapped document (Create > Delivery Note from an order) reaches the browser with its hidden values; header discount_amount and additional_discount_percentage stay visible on delivery notes (parent input fields are not hidden, or new documents would lose them); the version history sent with a form and Jinja print formats are not filtered.",
+  "Modules: what each profile sees in the menu (sidebar, desktop icons, workspaces); every other module is blocked through a Module Profile of the same name. Navigation only: the rights above still decide what a user may open. Configuration (Setup) also holds the Accueil page, so only the owner sees it. A user with two profiles (owner + Direction) sees both lists."
  ],
  "roles": ["Direction", "Gestionnaire", "Commercial", "Magasinier", "Propriétaire", "Comptable"],
  "profiles": {
@@ -161,5 +162,13 @@
   "Accounts Settings": {"credit_controller": "Direction"},
   "Selling Settings": {"maintain_same_sales_rate": 1, "maintain_same_rate_action": "Stop", "role_to_override_stop_action": "Direction"},
   "Buying Settings": {"maintain_same_rate": 1, "maintain_same_rate_action": "Stop", "role_to_override_stop_action": "Propriétaire"}
+ },
+ "modules": {
+  "Direction": ["Selling", "CRM", "Stock", "Accounts"],
+  "Gestionnaire": ["Selling", "CRM", "Stock", "Accounts"],
+  "Commercial": ["Selling", "CRM", "Stock"],
+  "Magasinier": ["Stock"],
+  "Propriétaire": ["Accounts", "Bulk Transaction", "Buying", "Communication", "CRM", "EDI", "ERPNext Integrations", "Maintenance", "Portal", "Regional", "Selling", "Setup", "Stock", "Subcontracting", "Telephony", "Utilities", "Fake Company Brand", "Automation", "Build", "Contacts", "Core", "Custom", "Data", "Desk", "Email", "Flow", "Geo", "Integrations", "Printing", "Studio", "System", "Users", "Website", "Workflow", "Expenses", "HR", "HR Setup", "Leaves", "Payroll", "Performance", "Recruitment", "Shift and Attendance", "Tax and Benefits", "Tenure", "Marone Custom", "Morocco Localization", "Trade Import"],
+  "Comptable": ["Accounts", "Selling", "Buying", "Stock"]
  }
 }
