@@ -75,6 +75,14 @@ class TestNumbering(IntegrationTestCase):
 		field = frappe.get_meta("Global Defaults").get_field("use_posting_datetime_for_naming_documents")
 		self.assertTrue(field.read_only)
 
+	def test_invoices_print_with_facture_maroc(self):
+		"""CHW-104: the switch is on and the format, from morocco_localization, is there and in use."""
+		self.assertTrue(
+			frappe.db.get_single_value("Morocco Localization Settings", "facture_maroc_par_defaut")
+		)
+		self.assertEqual(frappe.db.get_value("Print Format", "Facture Maroc", "disabled"), 0)
+		self.assertEqual(frappe.get_meta("Sales Invoice").default_print_format, "Facture Maroc")
+
 	def test_invoices_are_numbered_at_validation_each_year(self):
 		settings = frappe.get_doc("Morocco Localization Settings")
 		self.assertTrue(settings.legal_invoice_numbering)
