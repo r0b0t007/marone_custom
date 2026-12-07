@@ -1,12 +1,20 @@
 [
  {
   "cheque_account_enabled": 1,
+  "cheque_account_name": null,
+  "cheque_account_number": null,
+  "cheque_mode_of_payment": null,
+  "comptes_tva": [],
   "credit_note_series": "AV .YYYY.-.#####",
   "docstatus": 0,
   "doctype": "Morocco Localization Settings",
+  "facture_maroc_par_defaut": 1,
   "invoice_series": "FA .YYYY.-.#####",
   "legal_invoice_numbering": 1,
-  "modified": "2026-12-03 18:00:00.000000",
-  "name": "Morocco Localization Settings"
+  "mentions_facture": null,
+  "mode_reglement_defaut": null,
+  "modified": "2026-12-07 15:58:22.491819",
+  "name": "Morocco Localization Settings",
+  "numbering_start_date": null
  }
 ]
