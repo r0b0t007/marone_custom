@@ -41,6 +41,9 @@ fixtures = [
 				+ [
 					"Delivery Note-naming_series-hidden",
 					"Global Defaults-use_posting_datetime_for_naming_documents-read_only",
+					# Invoices and credit notes print with morocco_localization's « Facture Maroc »
+					# (CHW-104).
+					"Sales Invoice-main-default_print_format",
 				],
 			]
 		],
