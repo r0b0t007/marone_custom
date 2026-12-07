@@ -41,6 +41,12 @@ fixtures = [
 				+ [
 					"Delivery Note-naming_series-hidden",
 					"Global Defaults-use_posting_datetime_for_naming_documents-read_only",
+					# Customers are billed in MAD (CHW-109): left empty, the billing currency gives
+					# way to the document's currency, which defaults to the company's (MAD). Hidden on
+					# the customer form and list, and left out of the default import template.
+					"Customer-default_currency-in_list_view",
+					"Customer-default_currency-hidden",
+					"Customer-default_currency-in_import_template",
 				],
 			]
 		],
