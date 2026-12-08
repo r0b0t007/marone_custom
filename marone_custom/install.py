@@ -1,6 +1,29 @@
 import frappe
+from frappe import _
+from frappe.utils.nestedset import NestedSetChildExistsError
 
 TENANT_LANGUAGE = "fr"
+
+# Customer groups by trade (CHW-109). Created by code, not fixtures: they go under the site's root
+# group, whose name ERPNext's setup wizard translates (and which a site without the wizard lacks), so
+# a fixture naming the parent could not be imported everywhere. Groups only get a name here; price
+# lists, payment terms and credit limits per group are set in the Desk if wanted.
+CUSTOMER_GROUPS = (
+	"Pâtisseries",
+	"Boulangeries",
+	"Hôtels",
+	"Restaurants et cafés",
+	"Traiteurs",
+	"Revendeurs",
+	"Cake designers",
+	"Écoles et formations",
+	"Particuliers",
+)
+
+# ERPNext's setup wizard creates these, named in its own language: looked up in English and in the
+# site's language. They are deleted when nothing uses them; a group still in use (a customer, a
+# pricing rule...) stays until its records are moved to a French group.
+ERPNEXT_DEFAULT_CUSTOMER_GROUPS = ("Individual", "Commercial", "Non Profit", "Government")
 
 # Expense types for staff travel (CHW-379). Created by code, not fixtures: each type holds one
 # expense account per company, and a fixture would carry those rows, fail on a site without that
@@ -23,12 +46,76 @@ HRMS_DEFAULT_EXPENSE_CLAIM_TYPES = ("Calls", "Food", "Medical", "Others", "Trave
 
 
 def after_install() -> None:
-	"""Set the tenant site language (French first), the expense types and the document numbering."""
+	"""Set the tenant site language (French first), the expense types, the document numbering and,
+	on a site already set up, the customer groups (a new site gets them after its setup wizard)."""
 	from marone_custom.numbering import setup_document_numbering
 
 	frappe.db.set_single_value("System Settings", "language", TENANT_LANGUAGE)
 	setup_expense_claim_types()
 	setup_document_numbering()
+	if frappe.is_setup_complete():
+		setup_customer_groups()
+
+
+def after_setup_wizard(args=None) -> None:
+	# An error here would roll the whole wizard back, company and chart of accounts included: log it
+	# instead. The groups can then be set up from the console with setup_customer_groups().
+	frappe.db.savepoint("setup_customer_groups")
+	try:
+		setup_customer_groups()
+	except Exception:
+		frappe.db.rollback(save_point="setup_customer_groups")
+		frappe.log_error("Groupes de clients non créés")
+
+
+def setup_customer_groups() -> None:
+	"""Runs after the setup wizard, at install on a site already set up, and once through a patch on a
+	site installed before. Not at install on a new site: the wizard creates the root in its own
+	language, and an English root made at install would get the wizard's root and groups under it."""
+	create_customer_groups()
+	remove_unused_erpnext_customer_groups()
+
+
+def create_customer_groups() -> None:
+	"""A group that exists, renamed or moved by hand, is left as it is."""
+	root = frappe.db.get_value(
+		"Customer Group", {"is_group": 1, "parent_customer_group": ("is", "not set")}, "name"
+	)
+	if not root:
+		# A site without the wizard (CI).
+		root = (
+			frappe.get_doc(
+				{"doctype": "Customer Group", "customer_group_name": _("All Customer Groups"), "is_group": 1}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+	for group in CUSTOMER_GROUPS:
+		if frappe.db.exists("Customer Group", group):
+			continue
+		frappe.get_doc(
+			{"doctype": "Customer Group", "customer_group_name": group, "parent_customer_group": root}
+		).insert(ignore_permissions=True)
+
+
+# What delete_doc raises for a record still in use or with records under it.
+_KEPT = (frappe.LinkExistsError, NestedSetChildExistsError)
+
+
+def remove_unused_erpnext_customer_groups() -> None:
+	language = frappe.db.get_single_value("System Settings", "language") or "en"
+	names = {name for group in ERPNEXT_DEFAULT_CUSTOMER_GROUPS for name in (group, _(group, lang=language))}
+	for group in sorted(names - set(CUSTOMER_GROUPS)):
+		if not frappe.db.exists("Customer Group", group):
+			continue
+		# Links (customer, pricing rule, POS profile, settings...) and groups under it are found by
+		# delete_doc: keep the group.
+		frappe.db.savepoint("remove_customer_group")
+		try:
+			frappe.delete_doc("Customer Group", group, ignore_permissions=True)
+		except _KEPT:
+			frappe.db.rollback(save_point="remove_customer_group")
+			frappe.clear_last_message()
 
 
 def setup_expense_claim_types() -> None:
