@@ -152,6 +152,9 @@ role_matrix = ["role_matrix.json"]
 # Sets the tenant site language (French first). A System Settings fixture would pin ~80 unrelated fields.
 # It also sets up the expense types (CHW-379); a patch does the same once on sites installed earlier.
 after_install = "marone_custom.install.after_install"
+# On a new site the setup wizard runs after the apps are installed and creates the customer group
+# tree: the trade groups are set up once it is done (CHW-109).
+setup_wizard_complete = "marone_custom.install.after_setup_wizard"
 
 # Uninstallation
 # ------------
