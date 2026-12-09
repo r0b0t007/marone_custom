@@ -63,14 +63,11 @@ fixtures = [
 					"Sales Order-order_type-hidden",
 					"Sales Order-order_type-options",
 				]
-				# Sales forms (CHW-109), on quotes, orders, delivery notes and invoices.
-				# - Shown only when the document or its price list is not in MAD: the currency, the price
-				#   list currency, both exchange rates and every amount in company currency, on the
-				#   document and its items; the net amounts only with a discount or taxes included in the
-				#   price, as ERPNext does. Visibility conditions, because ERPNext's own show/hide of
-				#   these fields is skipped when the currencies match the last document opened in the
-				#   form (opening a second quote showed eight "(Devise Société)" totals), and shows the
-				#   taxes total in company currency again on every draft.
+				# Sales forms (CHW-109), on quotes, orders, delivery notes and invoices. ERPNext shows the
+				# exchange rates and the amounts in company currency only for another currency
+				# (Fake Company Brand makes it do so for every document opened, not only the first).
+				# - Shown only when the document is not in MAD: the currency, which ERPNext always shows,
+				#   and the taxes total in company currency, which ERPNext shows again on every draft.
 				# - Hidden, unused: barcode scan (may come back), incoterm, tax category, coupon, referral
 				#   partner, competitors, UTM analytics, supplier quotation. Prices are always rounded to
 				#   the dirham: the rounding adjustment and the switch that disables it are hidden too.
@@ -80,37 +77,7 @@ fixtures = [
 				+ [
 					f"{doctype}-{field}-depends_on"
 					for doctype in _SALES_DOCTYPES
-					for field in (
-						"currency",
-						"conversion_rate",
-						"price_list_currency",
-						"plc_conversion_rate",
-						"base_total_taxes_and_charges",
-						"base_total",
-						"base_net_total",
-						"base_grand_total",
-						"base_rounded_total",
-						"base_rounding_adjustment",
-						"base_in_words",
-						"base_discount_amount",
-						"base_write_off_amount",
-						"base_paid_amount",
-						"net_total",
-					)
-				]
-				+ [
-					f"{doctype} Item-{field}-depends_on"
-					for doctype in _SALES_DOCTYPES
-					for field in (
-						"base_rate",
-						"base_price_list_rate",
-						"base_amount",
-						"base_rate_with_margin",
-						"net_rate",
-						"net_amount",
-						"base_net_rate",
-						"base_net_amount",
-					)
+					for field in ("currency", "base_total_taxes_and_charges")
 				]
 				+ [
 					f"{doctype}-{field}-hidden"
