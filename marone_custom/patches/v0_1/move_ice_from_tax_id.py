@@ -30,7 +30,7 @@ def execute():
 			note = _("ICE à corriger : {0}").format(row.tax_id.strip())
 			values = {
 				"tax_id": None,
-				"customer_details": "\n".join(filter(None, [row.customer_details, note])),
+				"customer_details": "\n".join(text for text in (row.customer_details, note) if text),
 			}
 			comment = _("Numéro d'identification fiscal déplacé dans les détails du client : ICE à corriger.")
 		frappe.db.set_value("Customer", row.name, values, update_modified=False)
