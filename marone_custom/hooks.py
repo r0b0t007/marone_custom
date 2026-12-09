@@ -50,8 +50,9 @@ fixtures = [
 					# Every quote and order is a sale (CHW-109): ERPNext's order type stays on its
 					# default « Ventes ». « Entretien » would drop the delivery note from the order and
 					# « Panier » belongs to the web shop, which is not installed. Hidden on the forms,
-					# out of the quotes list filters, and « Ventes » as the only option, so an import or
-					# an API call cannot set another one.
+					# out of the quotes list filters, and « Ventes » as the only option, so a save (an API
+					# call, for example) cannot set another one. Frappe skips that check while importing:
+					# only Data Import's own warning about an unknown value stands in the way.
 					"Quotation-order_type-hidden",
 					"Quotation-order_type-in_standard_filter",
 					"Quotation-order_type-options",
