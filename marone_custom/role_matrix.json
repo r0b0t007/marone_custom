@@ -161,7 +161,7 @@
  },
  "settings": {
   "Accounts Settings": {"credit_controller": "Direction"},
-  "Selling Settings": {"maintain_same_sales_rate": 1, "maintain_same_rate_action": "Stop", "role_to_override_stop_action": "Direction"},
+  "Selling Settings": {"maintain_same_sales_rate": 1, "maintain_same_rate_action": "Stop", "role_to_override_stop_action": "Direction", "hide_tax_id": 1},
   "Buying Settings": {"maintain_same_rate": 1, "maintain_same_rate_action": "Stop", "role_to_override_stop_action": "Propriétaire"}
  },
  "modules": {

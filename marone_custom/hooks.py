@@ -124,8 +124,10 @@ fixtures = [
 				# one company, ICE instead of the tax number. Hidden, unused fields.
 				+ [f"Customer-{field}-hidden" for field in _CUSTOMER_HIDDEN]
 				+ [f"Sales Invoice-{field}-hidden" for field in _INVOICE_HIDDEN]
-				# The client's tax number copied onto orders, delivery notes and invoices.
-				+ [f"{doctype}-tax_id-hidden" for doctype in _SALES_DOCTYPES],
+				# Clients are imported with their ICE, not ERPNext's tax number. The copy of the tax
+				# number on orders, delivery notes and invoices is hidden by ERPNext's own switch
+				# (Selling Settings, hide_tax_id, in role_matrix.json), which stops printing it too.
+				+ ["Customer-tax_id-in_import_template"],
 			]
 		],
 	},

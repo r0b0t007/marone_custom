@@ -5,6 +5,9 @@ No loyalty programme, no withholding tax, one company: those fields are hidden, 
 the tax category, rarely used details, and the ways to stop a client other than « Désactivé ».
 """
 
+import json
+from pathlib import Path
+
 import frappe
 from frappe.tests import IntegrationTestCase
 
@@ -65,9 +68,11 @@ class TestCustomerForm(IntegrationTestCase):
 		for fieldname in ("loyalty_points_redemption", "apply_tds"):
 			self.assertTrue(meta.get_field(fieldname).hidden, fieldname)
 
-	def test_sales_documents_hide_the_tax_number(self):
-		for doctype in ("Sales Order", "Delivery Note", "Sales Invoice"):
-			self.assertTrue(frappe.get_meta(doctype).get_field("tax_id").hidden, doctype)
+	def test_the_tax_number_is_hidden_on_sales_documents_and_left_out_of_imports(self):
+		# ERPNext's own switch hides it on orders, delivery notes and invoices and stops printing it.
+		matrix = json.loads(Path(frappe.get_app_path("marone_custom", "role_matrix.json")).read_text("utf-8"))
+		self.assertEqual(matrix["settings"]["Selling Settings"]["hide_tax_id"], 1)
+		self.assertFalse(frappe.get_meta("Customer").get_field("tax_id").in_import_template)
 
 	def test_the_ice_moves_from_the_tax_number(self):
 		from marone_custom.patches.v0_1 import move_ice_from_tax_id
@@ -75,11 +80,32 @@ class TestCustomerForm(IntegrationTestCase):
 		_master_data()
 		frappe.db.savepoint("move_ice")
 		try:
-			frappe.db.set_value("Customer", CUSTOMER, {"tax_id": "001 234567 000089", "ice": None})
+			frappe.db.set_value(
+				"Customer", CUSTOMER, {"tax_id": "001 234567 000089", "ice": None, "customer_details": None}
+			)
 			move_ice_from_tax_id.execute()
 			self.assertEqual(
 				frappe.db.get_value("Customer", CUSTOMER, ["ice", "tax_id"]), ("001234567000089", None)
 			)
+			self.assertTrue(
+				frappe.db.exists(
+					"Comment",
+					{"reference_doctype": "Customer", "reference_name": CUSTOMER, "comment_type": "Info"},
+				)
+			)
+			# Not 15 digits: kept in the notes, not printed as an ICE.
+			frappe.db.set_value(
+				"Customer",
+				CUSTOMER,
+				{"tax_id": "0012345670000890", "ice": None, "customer_details": "Exemple"},
+			)
+			move_ice_from_tax_id.execute()
+			ice, tax_id, details = frappe.db.get_value(
+				"Customer", CUSTOMER, ["ice", "tax_id", "customer_details"]
+			)
+			self.assertFalse(ice)
+			self.assertIsNone(tax_id)
+			self.assertEqual(details, "Exemple\nICE à corriger : 0012345670000890")
 			# A client that has an ICE keeps it.
 			frappe.db.set_value("Customer", CUSTOMER, {"tax_id": "IF 12345", "ice": "009876543000021"})
 			move_ice_from_tax_id.execute()
