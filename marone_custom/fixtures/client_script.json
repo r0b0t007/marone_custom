@@ -9,49 +9,5 @@
   "name": "Delivery Note - Série masquée",
   "script": "// A delivery note takes its number from the BL and BR naming rules (marone_custom.numbering).\n// The naming series only fills the required field and is hidden by a Property Setter, but\n// erpnext.toggle_naming_series shows it again on a new document, in ERPNext's refresh, which runs\n// after this script's refresh: hide it once the form is drawn.\nfrappe.ui.form.on(\"Delivery Note\", {\n\tonload_post_render(frm) {\n\t\tfrm.toggle_display(\"naming_series\", false);\n\t},\n});\n",
   "view": "Form"
- },
- {
-  "docstatus": 0,
-  "doctype": "Client Script",
-  "dt": "Quotation",
-  "enabled": 1,
-  "modified": "2026-12-09 14:21:03.756588",
-  "module": "Marone Custom",
-  "name": "Quotation - Devise étrangère",
-  "script": "// Sales are in MAD (CHW-109). The currency, the exchange rate, the price list currency and its rate\n// are hidden by Property Setters, and shown when the document or its price list is in another\n// currency, so the rate can be seen and changed. ERPNext makes the same choice for the rates, but\n// skips it when the currencies match the last document opened in the form: decide here, from the\n// document.\nfunction toggle_currency_fields(frm) {\n\tconst company_currency = frm.doc.company && erpnext.get_currency(frm.doc.company);\n\tif (!company_currency) return;\n\tconst other = (currency) => Boolean(currency) && currency !== company_currency;\n\tfrm.toggle_display([\"currency\", \"conversion_rate\"], other(frm.doc.currency));\n\tfrm.toggle_display([\"price_list_currency\", \"plc_conversion_rate\"], other(frm.doc.price_list_currency));\n}\n\nfrappe.ui.form.on(\"Quotation\", {\n\trefresh: toggle_currency_fields,\n\tcompany: toggle_currency_fields,\n\tcurrency: toggle_currency_fields,\n\tprice_list_currency: toggle_currency_fields,\n});\n",
-  "view": "Form"
- },
- {
-  "docstatus": 0,
-  "doctype": "Client Script",
-  "dt": "Sales Order",
-  "enabled": 1,
-  "modified": "2026-12-09 14:21:04.624426",
-  "module": "Marone Custom",
-  "name": "Sales Order - Devise étrangère",
-  "script": "// Sales are in MAD (CHW-109). The currency, the exchange rate, the price list currency and its rate\n// are hidden by Property Setters, and shown when the document or its price list is in another\n// currency, so the rate can be seen and changed. ERPNext makes the same choice for the rates, but\n// skips it when the currencies match the last document opened in the form: decide here, from the\n// document.\nfunction toggle_currency_fields(frm) {\n\tconst company_currency = frm.doc.company && erpnext.get_currency(frm.doc.company);\n\tif (!company_currency) return;\n\tconst other = (currency) => Boolean(currency) && currency !== company_currency;\n\tfrm.toggle_display([\"currency\", \"conversion_rate\"], other(frm.doc.currency));\n\tfrm.toggle_display([\"price_list_currency\", \"plc_conversion_rate\"], other(frm.doc.price_list_currency));\n}\n\nfrappe.ui.form.on(\"Sales Order\", {\n\trefresh: toggle_currency_fields,\n\tcompany: toggle_currency_fields,\n\tcurrency: toggle_currency_fields,\n\tprice_list_currency: toggle_currency_fields,\n});\n",
-  "view": "Form"
- },
- {
-  "docstatus": 0,
-  "doctype": "Client Script",
-  "dt": "Delivery Note",
-  "enabled": 1,
-  "modified": "2026-12-09 14:21:04.633555",
-  "module": "Marone Custom",
-  "name": "Delivery Note - Devise étrangère",
-  "script": "// Sales are in MAD (CHW-109). The currency, the exchange rate, the price list currency and its rate\n// are hidden by Property Setters, and shown when the document or its price list is in another\n// currency, so the rate can be seen and changed. ERPNext makes the same choice for the rates, but\n// skips it when the currencies match the last document opened in the form: decide here, from the\n// document.\nfunction toggle_currency_fields(frm) {\n\tconst company_currency = frm.doc.company && erpnext.get_currency(frm.doc.company);\n\tif (!company_currency) return;\n\tconst other = (currency) => Boolean(currency) && currency !== company_currency;\n\tfrm.toggle_display([\"currency\", \"conversion_rate\"], other(frm.doc.currency));\n\tfrm.toggle_display([\"price_list_currency\", \"plc_conversion_rate\"], other(frm.doc.price_list_currency));\n}\n\nfrappe.ui.form.on(\"Delivery Note\", {\n\trefresh: toggle_currency_fields,\n\tcompany: toggle_currency_fields,\n\tcurrency: toggle_currency_fields,\n\tprice_list_currency: toggle_currency_fields,\n});\n",
-  "view": "Form"
- },
- {
-  "docstatus": 0,
-  "doctype": "Client Script",
-  "dt": "Sales Invoice",
-  "enabled": 1,
-  "modified": "2026-12-09 14:21:04.644119",
-  "module": "Marone Custom",
-  "name": "Sales Invoice - Devise étrangère",
-  "script": "// Sales are in MAD (CHW-109). The currency, the exchange rate, the price list currency and its rate\n// are hidden by Property Setters, and shown when the document or its price list is in another\n// currency, so the rate can be seen and changed. ERPNext makes the same choice for the rates, but\n// skips it when the currencies match the last document opened in the form: decide here, from the\n// document.\nfunction toggle_currency_fields(frm) {\n\tconst company_currency = frm.doc.company && erpnext.get_currency(frm.doc.company);\n\tif (!company_currency) return;\n\tconst other = (currency) => Boolean(currency) && currency !== company_currency;\n\tfrm.toggle_display([\"currency\", \"conversion_rate\"], other(frm.doc.currency));\n\tfrm.toggle_display([\"price_list_currency\", \"plc_conversion_rate\"], other(frm.doc.price_list_currency));\n}\n\nfrappe.ui.form.on(\"Sales Invoice\", {\n\trefresh: toggle_currency_fields,\n\tcompany: toggle_currency_fields,\n\tcurrency: toggle_currency_fields,\n\tprice_list_currency: toggle_currency_fields,\n});\n",
-  "view": "Form"
  }
 ]

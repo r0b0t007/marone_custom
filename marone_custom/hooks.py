@@ -15,6 +15,10 @@ required_apps = ["erpnext", "hrms", "morocco_localization", "trade_import", "fak
 # Tenant values for generic apps. Export with:
 #   bench --site marone.localhost export-fixtures --app marone_custom
 
+# The sales documents whose forms the fixtures below adjust. The leading underscore keeps it from
+# being read as a hook.
+_SALES_DOCTYPES = ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
+
 fixtures = [
 	# Stock comptable flags: parallel ledger, BL before invoice, negative comptable stock.
 	{"dt": "Trade Import Settings"},
@@ -35,7 +39,7 @@ fixtures = [
 				"in",
 				[
 					f"{doctype}-naming_series-{prop}"
-					for doctype in ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
+					for doctype in _SALES_DOCTYPES
 					for prop in ("options", "default")
 				]
 				+ [
@@ -59,36 +63,81 @@ fixtures = [
 					"Sales Order-order_type-hidden",
 					"Sales Order-order_type-options",
 				]
-				# Sales are in MAD (CHW-109): the currency, the price list currency and both exchange
-				# rates are hidden on quotes, orders, delivery notes and invoices, and ERPNext fills
-				# them. The « Devise étrangère » scripts below show them when a document or its price
-				# list is in another currency.
+				# Sales forms (CHW-109), on quotes, orders, delivery notes and invoices.
+				# - Shown only when the document or its price list is not in MAD: the currency, the price
+				#   list currency, both exchange rates and every amount in company currency, on the
+				#   document and its items; the net amounts only with a discount or taxes included in the
+				#   price, as ERPNext does. Visibility conditions, because ERPNext's own show/hide of
+				#   these fields is skipped when the currencies match the last document opened in the
+				#   form (opening a second quote showed eight "(Devise Société)" totals), and shows the
+				#   taxes total in company currency again on every draft.
+				# - Hidden, unused: barcode scan (may come back), incoterm, tax category, coupon, referral
+				#   partner, competitors, UTM analytics, supplier quotation. Prices are always rounded to
+				#   the dirham: the rounding adjustment and the switch that disables it are hidden too.
+				# - The quote's customer name shows only when it differs from the party (a prospect's
+				#   code); ERPNext compares it with a field quotes do not have, so always showed it.
+				# A name for a field a doctype lacks matches nothing.
+				+ [
+					f"{doctype}-{field}-depends_on"
+					for doctype in _SALES_DOCTYPES
+					for field in (
+						"currency",
+						"conversion_rate",
+						"price_list_currency",
+						"plc_conversion_rate",
+						"base_total_taxes_and_charges",
+						"base_total",
+						"base_net_total",
+						"base_grand_total",
+						"base_rounded_total",
+						"base_rounding_adjustment",
+						"base_in_words",
+						"base_discount_amount",
+						"base_write_off_amount",
+						"base_paid_amount",
+						"net_total",
+					)
+				]
+				+ [
+					f"{doctype} Item-{field}-depends_on"
+					for doctype in _SALES_DOCTYPES
+					for field in (
+						"base_rate",
+						"base_price_list_rate",
+						"base_amount",
+						"base_rate_with_margin",
+						"net_rate",
+						"net_amount",
+						"base_net_rate",
+						"base_net_amount",
+					)
+				]
 				+ [
 					f"{doctype}-{field}-hidden"
-					for doctype in ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
-					for field in ("currency", "conversion_rate", "price_list_currency", "plc_conversion_rate")
-				],
+					for doctype in _SALES_DOCTYPES
+					for field in (
+						"scan_barcode",
+						"incoterm",
+						"tax_category",
+						"coupon_code",
+						"referral_sales_partner",
+						"competitors",
+						"utm_source",
+						"utm_medium",
+						"utm_campaign",
+						"utm_content",
+						"supplier_quotation",
+						"rounding_adjustment",
+						"disable_rounded_total",
+					)
+				]
+				+ ["Quotation-customer_name-depends_on"],
 			]
 		],
 	},
-	# « Série masquée »: ERPNext shows the naming series again on a new delivery note, despite the
-	# hidden Property Setter, so hide it after ERPNext's refresh. « Devise étrangère »: the currency
-	# fields of a sale show only when the document or its price list is not in MAD (ERPNext's own
-	# choice is skipped when the currencies match the last document opened in the form).
-	{
-		"dt": "Client Script",
-		"filters": [
-			[
-				"name",
-				"in",
-				["Delivery Note - Série masquée"]
-				+ [
-					f"{doctype} - Devise étrangère"
-					for doctype in ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
-				],
-			]
-		],
-	},
+	# ERPNext shows the naming series again on a new delivery note, despite the hidden Property
+	# Setter: hide it after ERPNext's refresh.
+	{"dt": "Client Script", "filters": [["name", "in", ["Delivery Note - Série masquée"]]]},
 	# Brand (CHW-123): name, logos (public/images/brand), colours, font, login and e-mail texts,
 	# applied by fake_company_brand.branding. Also holds the Flow switch (CHW-386, Flow hidden).
 	{"dt": "Fake Company Brand Settings"},
