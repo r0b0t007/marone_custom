@@ -18,6 +18,27 @@ required_apps = ["erpnext", "hrms", "morocco_localization", "trade_import", "fak
 # The sales documents whose forms the fixtures below adjust. The leading underscore keeps it from
 # being read as a hook.
 _SALES_DOCTYPES = ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
+# Unused on the client form (a hidden section hides its fields): loyalty, withholding tax, the tax
+# number (the ICE it held moved to the ICE field, patch move_ice_from_tax_id) and the tax category,
+# multi-company settings, rarely used details, and the ways to stop a client other than « Désactivé ».
+_CUSTOMER_HIDDEN = (
+	"loyalty_points_tab",
+	"tax_id",
+	"tax_category",
+	"tax_withholding_group",
+	"tax_withholding_category",
+	"internal_customer_section",
+	"companies",
+	"company_restrictions_section",
+	"gender",
+	"market_segment",
+	"industry",
+	"language",
+	"is_frozen",
+	"block_customer_section",
+)
+# On sales invoices: loyalty points and withholding tax (its section shows only once it is applied).
+_INVOICE_HIDDEN = ("loyalty_points_redemption", "apply_tds")
 
 fixtures = [
 	# Stock comptable flags: parallel ledger, BL before invoice, negative comptable stock.
@@ -98,7 +119,15 @@ fixtures = [
 						"disable_rounded_total",
 					)
 				]
-				+ ["Quotation-customer_name-depends_on"],
+				+ ["Quotation-customer_name-depends_on"]
+				# Client form and invoices (CHW-109): no loyalty programme, no withholding tax (TDS/TCS),
+				# one company, ICE instead of the tax number. Hidden, unused fields.
+				+ [f"Customer-{field}-hidden" for field in _CUSTOMER_HIDDEN]
+				+ [f"Sales Invoice-{field}-hidden" for field in _INVOICE_HIDDEN]
+				# Clients are imported with their ICE, not ERPNext's tax number. The copy of the tax
+				# number on orders, delivery notes and invoices is hidden by ERPNext's own switch
+				# (Selling Settings, hide_tax_id, in role_matrix.json), which stops printing it too.
+				+ ["Customer-tax_id-in_import_template"],
 			]
 		],
 	},

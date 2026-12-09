@@ -9,3 +9,4 @@ marone_custom.patches.v0_1.setup_document_numbering
 marone_custom.patches.v0_1.drop_exported_permlevel_setters
 marone_custom.patches.v0_1.setup_customer_groups
 marone_custom.patches.v0_1.drop_currency_scripts
+marone_custom.patches.v0_1.move_ice_from_tax_id
