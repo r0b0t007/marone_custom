@@ -18,39 +18,27 @@ required_apps = ["erpnext", "hrms", "morocco_localization", "trade_import", "fak
 # The sales documents whose forms the fixtures below adjust. The leading underscore keeps it from
 # being read as a hook.
 _SALES_DOCTYPES = ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
-# Unused on the client form: loyalty, withholding tax, the tax number and category (ICE, IF and RC are
-# the Moroccan ones), multi-company settings, rarely used details, and the ways to stop a client other
-# than « Désactivé ».
+# Unused on the client form (a hidden section hides its fields): loyalty, withholding tax, the tax
+# number (the ICE it held moved to the ICE field, patch move_ice_from_tax_id) and the tax category,
+# multi-company settings, rarely used details, and the ways to stop a client other than « Désactivé ».
 _CUSTOMER_HIDDEN = (
 	"loyalty_points_tab",
-	"loyalty_program",
-	"loyalty_program_tier",
 	"tax_id",
 	"tax_category",
 	"tax_withholding_group",
 	"tax_withholding_category",
 	"internal_customer_section",
-	"is_internal_customer",
-	"represents_company",
+	"companies",
 	"company_restrictions_section",
-	"restrict_to_companies",
 	"gender",
 	"market_segment",
 	"industry",
 	"language",
-	# « Désactivé » is the only way to stop a client: not frozen, not blocked until a date.
 	"is_frozen",
 	"block_customer_section",
-	"on_hold",
-	"release_date",
 )
-# Loyalty points on sales invoices: the fields that are not already shown only once points are used.
-_INVOICE_LOYALTY = (
-	"loyalty_points_redemption",
-	"redeem_loyalty_points",
-	"loyalty_program",
-	"dont_create_loyalty_points",
-)
+# On sales invoices: loyalty points and withholding tax (its section shows only once it is applied).
+_INVOICE_HIDDEN = ("loyalty_points_redemption", "apply_tds")
 
 fixtures = [
 	# Stock comptable flags: parallel ledger, BL before invoice, negative comptable stock.
@@ -133,9 +121,11 @@ fixtures = [
 				]
 				+ ["Quotation-customer_name-depends_on"]
 				# Client form and invoices (CHW-109): no loyalty programme, no withholding tax (TDS/TCS),
-				# one company. Hidden, unused fields.
+				# one company, ICE instead of the tax number. Hidden, unused fields.
 				+ [f"Customer-{field}-hidden" for field in _CUSTOMER_HIDDEN]
-				+ [f"Sales Invoice-{field}-hidden" for field in _INVOICE_LOYALTY],
+				+ [f"Sales Invoice-{field}-hidden" for field in _INVOICE_HIDDEN]
+				# The client's tax number copied onto orders, delivery notes and invoices.
+				+ [f"{doctype}-tax_id-hidden" for doctype in _SALES_DOCTYPES],
 			]
 		],
 	},
