@@ -58,6 +58,15 @@ fixtures = [
 					"Quotation-order_type-options",
 					"Sales Order-order_type-hidden",
 					"Sales Order-order_type-options",
+				]
+				# Sales are in MAD (CHW-109): the currency, the price list currency and both exchange
+				# rates are hidden on quotes, orders, delivery notes and invoices. ERPNext still fills
+				# them (MAD, rate 1), and shows the rates and the price list currency again by itself
+				# when a document or its price list is in another currency.
+				+ [
+					f"{doctype}-{field}-hidden"
+					for doctype in ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
+					for field in ("currency", "conversion_rate", "price_list_currency", "plc_conversion_rate")
 				],
 			]
 		],
