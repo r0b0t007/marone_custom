@@ -60,9 +60,9 @@ fixtures = [
 					"Sales Order-order_type-options",
 				]
 				# Sales are in MAD (CHW-109): the currency, the price list currency and both exchange
-				# rates are hidden on quotes, orders, delivery notes and invoices. ERPNext still fills
-				# them (MAD, rate 1), and shows the rates and the price list currency again by itself
-				# when a document or its price list is in another currency.
+				# rates are hidden on quotes, orders, delivery notes and invoices, and ERPNext fills
+				# them. The « Devise étrangère » scripts below show them when a document or its price
+				# list is in another currency.
 				+ [
 					f"{doctype}-{field}-hidden"
 					for doctype in ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
@@ -71,9 +71,24 @@ fixtures = [
 			]
 		],
 	},
-	# ERPNext shows the naming series again on a new delivery note, despite the hidden Property
-	# Setter: hide it after ERPNext's refresh.
-	{"dt": "Client Script", "filters": [["name", "in", ["Delivery Note - Série masquée"]]]},
+	# « Série masquée »: ERPNext shows the naming series again on a new delivery note, despite the
+	# hidden Property Setter, so hide it after ERPNext's refresh. « Devise étrangère »: the currency
+	# fields of a sale show only when the document or its price list is not in MAD (ERPNext's own
+	# choice is skipped when the currencies match the last document opened in the form).
+	{
+		"dt": "Client Script",
+		"filters": [
+			[
+				"name",
+				"in",
+				["Delivery Note - Série masquée"]
+				+ [
+					f"{doctype} - Devise étrangère"
+					for doctype in ("Quotation", "Sales Order", "Delivery Note", "Sales Invoice")
+				],
+			]
+		],
+	},
 	# Brand (CHW-123): name, logos (public/images/brand), colours, font, login and e-mail texts,
 	# applied by fake_company_brand.branding. Also holds the Flow switch (CHW-386, Flow hidden).
 	{"dt": "Fake Company Brand Settings"},

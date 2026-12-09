@@ -1,5 +1,4 @@
 import frappe
-from frappe import _
 from frappe.tests import IntegrationTestCase
 
 
@@ -41,10 +40,18 @@ class TestInstall(IntegrationTestCase):
 
 	def test_unused_wizard_groups_are_deleted_used_ones_kept(self):
 		"""In English and in the site's language (a wizard run in French names them in French). The
-		French name is the site's own translation: a site without compiled translations (CI) keeps the
-		English one."""
+		French name comes from a stand-in translation: a site without compiled translations (CI) has
+		none, and the site's own would make the test agree with the code by construction."""
+		from unittest.mock import patch
+
+		from marone_custom import install
 		from marone_custom.install import create_customer_groups, remove_unused_erpnext_customer_groups
 		from marone_custom.tests.test_role_matrix import _get_or_insert, _tree_leaf
+
+		french = {"Government": "Gouvernement"}
+
+		def translate(text, lang=None):
+			return french.get(text, text) if lang == "fr" else text
 
 		frappe.db.savepoint("test_customer_groups")
 		try:
@@ -53,8 +60,7 @@ class TestInstall(IntegrationTestCase):
 			root = frappe.db.get_value(
 				"Customer Group", {"is_group": 1, "parent_customer_group": ("is", "not set")}, "name"
 			)
-			government = _("Government", lang="fr")
-			for group in ("Individual", government, "Commercial"):
+			for group in ("Individual", "Gouvernement", "Commercial"):
 				_get_or_insert(
 					"Customer Group", group, {"customer_group_name": group, "parent_customer_group": root}
 				)
@@ -68,9 +74,10 @@ class TestInstall(IntegrationTestCase):
 				},
 			)
 			messages = len(frappe.local.message_log)
-			remove_unused_erpnext_customer_groups()
+			with patch.object(install, "_", side_effect=translate):
+				remove_unused_erpnext_customer_groups()
 			self.assertFalse(frappe.db.exists("Customer Group", "Individual"))
-			self.assertFalse(frappe.db.exists("Customer Group", government))
+			self.assertFalse(frappe.db.exists("Customer Group", "Gouvernement"))
 			self.assertTrue(frappe.db.exists("Customer Group", "Commercial"))
 			# Keeping it is not an error: no « cannot delete » message for the user.
 			self.assertEqual(len(frappe.local.message_log), messages)
