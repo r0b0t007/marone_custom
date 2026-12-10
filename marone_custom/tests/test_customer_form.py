@@ -33,8 +33,8 @@ CUSTOMER_HIDDEN = (
 )
 # Asked to stay: the Moroccan identifiers, sales team (order rules use it), credit limits, portal,
 # point of sale and supplier numbers, CRM links, website and notes, « Désactivé ». For the roles that
-# manage clients: the Commercial and Magasinier roles do not see the tabs that hold most of them
-# (client script).
+# manage clients: the Commercial (writes clients) and the Magasinier (reads them) do not see the tabs
+# that hold most of them (client script).
 CUSTOMER_VISIBLE = (
 	"customer_name",
 	"customer_type",
@@ -67,7 +67,8 @@ class TestCustomerForm(IntegrationTestCase):
 			self.assertFalse(meta.get_field(fieldname).hidden, fieldname)
 
 	def test_the_moroccan_identifiers_are_in_the_details_tab(self):
-		# The Tax tab is hidden for the Commercial role, who still types the ICE of a new client.
+		# The Tax tab is hidden for the Commercial and Magasinier roles; the Commercial still types the ICE
+		# of a new client.
 		details, in_details = [], False
 		for df in frappe.get_meta("Customer").fields:
 			if df.fieldtype == "Tab Break":
@@ -80,7 +81,7 @@ class TestCustomerForm(IntegrationTestCase):
 			["ice", "identifiant_fiscal", "registre_commerce"],
 		)
 
-	def test_the_commercial_role_sees_fewer_client_tabs(self):
+	def test_the_commercial_and_magasinier_roles_see_fewer_client_tabs(self):
 		# The script names ERPNext's tabs: one renamed or dropped by ERPNext would silently show again.
 		script = frappe.get_doc("Client Script", "Customer - Onglets du commercial")
 		self.assertTrue(script.enabled)
@@ -97,6 +98,10 @@ class TestCustomerForm(IntegrationTestCase):
 		for tab in tabs:
 			self.assertIn(f'"{tab}"', script.script, tab)
 			self.assertEqual(getattr(meta.get_field(tab), "fieldtype", None), "Tab Break", tab)
+		# The roles that get the simpler form, by the names the role matrix gives them.
+		for role in ("Commercial", "Magasinier"):
+			self.assertTrue(frappe.db.exists("Role", role), role)
+			self.assertIn(f'"{role}"', script.script, role)
 
 	def test_invoices_hide_loyalty_points_and_withholding_tax(self):
 		meta = frappe.get_meta("Sales Invoice")
