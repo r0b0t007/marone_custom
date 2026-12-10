@@ -67,9 +67,13 @@ class TestCustomerForm(IntegrationTestCase):
 
 	def test_the_moroccan_identifiers_are_in_the_details_tab(self):
 		# The Tax tab is hidden for the Commercial role, who still types the ICE of a new client.
-		order = [df.fieldname for df in frappe.get_meta("Customer").fields]
-		details = order[order.index("details_tab") + 1 :]
-		details = details[: next(i for i, f in enumerate(details) if f.endswith("_tab"))]
+		details, in_details = [], False
+		for df in frappe.get_meta("Customer").fields:
+			if df.fieldtype == "Tab Break":
+				in_details = df.fieldname == "details_tab"
+			elif in_details:
+				details.append(df.fieldname)
+		self.assertIn("customer_type", details)
 		self.assertEqual(
 			details[details.index("customer_type") + 1 :][:3],
 			["ice", "identifiant_fiscal", "registre_commerce"],
@@ -91,7 +95,7 @@ class TestCustomerForm(IntegrationTestCase):
 		)
 		for tab in tabs:
 			self.assertIn(f'"{tab}"', script.script, tab)
-			self.assertEqual(meta.get_field(tab).fieldtype, "Tab Break", tab)
+			self.assertEqual(getattr(meta.get_field(tab), "fieldtype", None), "Tab Break", tab)
 
 	def test_invoices_hide_loyalty_points_and_withholding_tax(self):
 		meta = frappe.get_meta("Sales Invoice")
