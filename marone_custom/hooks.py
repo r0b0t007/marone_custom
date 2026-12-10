@@ -128,13 +128,20 @@ fixtures = [
 				# Clients are imported with their ICE, not ERPNext's tax number. The copy of the tax
 				# number on orders, delivery notes and invoices is hidden by ERPNext's own switch
 				# (Selling Settings, hide_tax_id, in role_matrix.json), which stops printing it too.
-				+ ["Customer-tax_id-in_import_template"],
+				+ ["Customer-tax_id-in_import_template"]
+				# ICE, IF and RC with the client's name and type, in « Détails » (CHW-109): the Tax tab
+				# is hidden for the Commercial role (client script below), who still types the ICE.
+				+ ["Customer-ice-insert_after"],
 			]
 		],
 	},
 	# ERPNext shows the naming series again on a new delivery note, despite the hidden Property
-	# Setter: hide it after ERPNext's refresh.
-	{"dt": "Client Script", "filters": [["name", "in", ["Delivery Note - Série masquée"]]]},
+	# Setter: hide it after ERPNext's refresh. The Commercial role sees six fewer tabs on the client
+	# form (CHW-109).
+	{
+		"dt": "Client Script",
+		"filters": [["name", "in", ["Delivery Note - Série masquée", "Customer - Onglets du commercial"]]],
+	},
 	# Brand (CHW-123): name, logos (public/images/brand), colours, font, login and e-mail texts,
 	# applied by fake_company_brand.branding. Also holds the Flow switch (CHW-386, Flow hidden).
 	{"dt": "Fake Company Brand Settings"},
