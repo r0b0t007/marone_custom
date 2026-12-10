@@ -23,6 +23,7 @@ CUSTOMER_HIDDEN = (
 	"internal_customer_section",
 	"companies",
 	"company_restrictions_section",
+	"alias",
 	"gender",
 	"market_segment",
 	"industry",
