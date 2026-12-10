@@ -33,7 +33,8 @@ CUSTOMER_HIDDEN = (
 )
 # Asked to stay: the Moroccan identifiers, sales team (order rules use it), credit limits, portal,
 # point of sale and supplier numbers, CRM links, website and notes, « Désactivé ». For the roles that
-# manage clients: the Commercial role does not see the tabs that hold most of them (client script).
+# manage clients: the Commercial and Magasinier roles do not see the tabs that hold most of them
+# (client script).
 CUSTOMER_VISIBLE = (
 	"customer_name",
 	"customer_type",
