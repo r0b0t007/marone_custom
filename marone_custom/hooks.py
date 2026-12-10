@@ -136,8 +136,8 @@ fixtures = [
 		],
 	},
 	# ERPNext shows the naming series again on a new delivery note, despite the hidden Property
-	# Setter: hide it after ERPNext's refresh. The Commercial role sees six fewer tabs on the client
-	# form (CHW-109).
+	# Setter: hide it after ERPNext's refresh. The Commercial and Magasinier roles see six fewer tabs
+	# on the client form (CHW-109).
 	{
 		"dt": "Client Script",
 		"filters": [["name", "in", ["Delivery Note - Série masquée", "Customer - Onglets du commercial"]]],
