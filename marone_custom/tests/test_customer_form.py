@@ -32,7 +32,8 @@ CUSTOMER_HIDDEN = (
 	"block_customer_section",
 )
 # Asked to stay: the Moroccan identifiers, sales team (order rules use it), credit limits, portal,
-# point of sale and supplier numbers, CRM links, website and notes, « Désactivé ».
+# point of sale and supplier numbers, CRM links, website and notes, « Désactivé ». For the roles that
+# manage clients: the Commercial role does not see the tabs that hold most of them (client script).
 CUSTOMER_VISIBLE = (
 	"customer_name",
 	"customer_type",
@@ -63,6 +64,34 @@ class TestCustomerForm(IntegrationTestCase):
 			self.assertTrue(meta.get_field(fieldname).hidden, fieldname)
 		for fieldname in CUSTOMER_VISIBLE:
 			self.assertFalse(meta.get_field(fieldname).hidden, fieldname)
+
+	def test_the_moroccan_identifiers_are_in_the_details_tab(self):
+		# The Tax tab is hidden for the Commercial role, who still types the ICE of a new client.
+		order = [df.fieldname for df in frappe.get_meta("Customer").fields]
+		details = order[order.index("details_tab") + 1 :]
+		details = details[: next(i for i, f in enumerate(details) if f.endswith("_tab"))]
+		self.assertEqual(
+			details[details.index("customer_type") + 1 :][:3],
+			["ice", "identifiant_fiscal", "registre_commerce"],
+		)
+
+	def test_the_commercial_role_sees_fewer_client_tabs(self):
+		# The script names ERPNext's tabs: one renamed or dropped by ERPNext would silently show again.
+		script = frappe.get_doc("Client Script", "Customer - Onglets du commercial")
+		self.assertTrue(script.enabled)
+		self.assertEqual((script.dt, script.view), ("Customer", "Form"))
+		meta = frappe.get_meta("Customer")
+		tabs = (
+			"accounting_tab",
+			"tax_tab",
+			"settings_tab",
+			"sales_team_tab",
+			"portal_users_tab",
+			"more_info_tab",
+		)
+		for tab in tabs:
+			self.assertIn(f'"{tab}"', script.script, tab)
+			self.assertEqual(meta.get_field(tab).fieldtype, "Tab Break", tab)
 
 	def test_invoices_hide_loyalty_points_and_withholding_tax(self):
 		meta = frappe.get_meta("Sales Invoice")

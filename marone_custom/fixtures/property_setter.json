@@ -1390,5 +1390,21 @@
   "property_type": "Check",
   "row_name": null,
   "value": "1"
+ },
+ {
+  "default_value": null,
+  "doc_type": "Customer",
+  "docstatus": 0,
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocField",
+  "field_name": "ice",
+  "is_system_generated": 1,
+  "modified": "2026-12-10 12:05:47.284456",
+  "module": null,
+  "name": "Customer-ice-insert_after",
+  "property": "insert_after",
+  "property_type": "Data",
+  "row_name": null,
+  "value": "customer_type"
  }
 ]
