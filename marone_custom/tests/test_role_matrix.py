@@ -581,7 +581,7 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 					price(user, add_days(today, 30), customer=None)
 		# at the standard price (100) both may; under it only the Direction, which approves sales
 		self.assertTrue(price(self.direction, today, valid_upto=add_days(today, 5)).name)
-		with self.assertRaises(frappe.PermissionError):
+		with self.assertRaisesRegex(frappe.PermissionError, "Direction"):
 			price(self.gestionnaire, add_days(today, 10), valid_upto=add_days(today, 15))
 		self.assertTrue(
 			price(self.gestionnaire, add_days(today, 10), rate=100, valid_upto=add_days(today, 15)).name
