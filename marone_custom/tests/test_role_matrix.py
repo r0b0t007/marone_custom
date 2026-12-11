@@ -547,6 +547,69 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		self.assertEqual(data_import.reference_doctype, "Item")
 
+	def test_client_prices_by_direction_and_gestionnaire(self):
+		"""CHW-387: the Direction and the Gestionnaire set client prices, with an end date at most 12
+		months away; below the standard price only the Direction does; standard prices stay with the
+		owner; the Commercial has no rights on prices."""
+
+		def price(user, valid_from, rate=80, customer=CUSTOMER, valid_upto=None):
+			frappe.set_user(user)
+			try:
+				return frappe.get_doc(
+					{
+						"doctype": "Item Price",
+						"item_code": ITEM,
+						"price_list": SELLING,
+						"price_list_rate": rate,
+						"customer": customer,
+						"valid_from": valid_from,
+						"valid_upto": valid_upto,
+					}
+				).insert()
+			finally:
+				frappe.set_user("Administrator")
+
+		today = nowdate()
+		for offset, user in enumerate((self.direction, self.gestionnaire)):
+			start = add_days(today, offset * 10)
+			with self.subTest(user=user):
+				with self.assertRaisesRegex(frappe.ValidationError, "date de fin"):
+					price(user, start)
+				with self.assertRaisesRegex(frappe.ValidationError, "12 mois"):
+					price(user, start, rate=100, valid_upto=add_days(start, 400))
+				with self.assertRaises(frappe.PermissionError):
+					price(user, add_days(today, 30), customer=None)
+		# at the standard price (100) both may; under it only the Direction, which approves sales
+		self.assertTrue(price(self.direction, today, valid_upto=add_days(today, 5)).name)
+		with self.assertRaises(frappe.PermissionError):
+			price(self.gestionnaire, add_days(today, 10), valid_upto=add_days(today, 15))
+		self.assertTrue(
+			price(self.gestionnaire, add_days(today, 10), rate=100, valid_upto=add_days(today, 15)).name
+		)
+		self.assertTrue(price(self.proprietaire, add_days(today, 30), customer=None).name)
+		commercial = _user("_test_rm_commercial@example.com", "Commercial")
+		self.assertFalse(frappe.has_permission("Item Price", "create", user=commercial))
+
+	def test_buying_prices_and_the_standard_price_column_stay_hidden(self):
+		"""CHW-387: Item Price rights do not open buying prices; « Prix standard » is a selling price,
+		hidden where the matrix hides them (orders and delivery notes)."""
+		self._read_meta_from_db()
+		buying = "_Test RM Achat"
+		_get_or_insert(
+			"Price List",
+			buying,
+			{"price_list_name": buying, "enabled": 1, "buying": 1, "selling": 0, "currency": "MAD"},
+		)
+		price = frappe.get_doc(
+			{"doctype": "Item Price", "item_code": ITEM, "price_list": buying, "price_list_rate": 40}
+		).insert(ignore_permissions=True)
+		for user in (self.direction, self.gestionnaire):
+			with self.subTest(user=user):
+				self.assertFalse(frappe.has_permission("Item Price", "read", doc=price, user=user))
+		self.assertTrue(frappe.has_permission("Item Price", "read", doc=price, user=self.proprietaire))
+		for doctype in ("Sales Order Item", "Delivery Note Item"):
+			self.assertEqual(frappe.get_meta(doctype).get_field("prix_standard").permlevel, PRICE_LEVEL)
+
 	def test_stock_values_and_reports(self):
 		self._read_meta_from_db()
 		for doctype, field in (
