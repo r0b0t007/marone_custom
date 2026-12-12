@@ -26,7 +26,17 @@ class TestUnusedFeatures(IntegrationTestCase):
 				self.assertTrue(meta.get_field(fieldname).hidden, f"{doctype} {fieldname}")
 
 	def test_kept_features_stay_visible(self):
+		# neither the field nor the section or tab that holds it
 		for doctype, fields in KEPT.items():
-			meta = frappe.get_meta(doctype)
+			holders, tab, section = {}, None, None
+			for df in frappe.get_meta(doctype).fields:
+				if df.fieldtype == "Tab Break":
+					tab, section = df, None
+				elif df.fieldtype == "Section Break":
+					section = df
+				holders[df.fieldname] = (df, tab, section)
 			for fieldname in fields:
-				self.assertFalse(meta.get_field(fieldname).hidden, f"{doctype} {fieldname}")
+				self.assertIn(fieldname, holders, f"{doctype} has no {fieldname}")
+				for df in holders[fieldname]:
+					if df:
+						self.assertFalse(df.hidden, f"{doctype} {fieldname}: {df.fieldname} is hidden")
