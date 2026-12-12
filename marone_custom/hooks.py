@@ -40,6 +40,41 @@ _CUSTOMER_HIDDEN = (
 )
 # On sales invoices: loyalty points and withholding tax (its section shows only once it is applied).
 _INVOICE_HIDDEN = ("loyalty_points_redemption", "apply_tds")
+# Features MarOne does not use (owner, 2026-12-12), hidden where they show (a hidden section or tab
+# hides its fields): lots and serial numbers, article variants, counter sales (POS), the client's
+# own order number, rejected goods at receipt, fixed assets on articles, and, unused by design,
+# manufacturing and subcontracting, quality inspection, drop shipping, customer-provided articles,
+# alternative articles, deferred accounting, putaway rules, the client and supplier portals,
+# internal suppliers and company restrictions (one company), tax categories on purchases (as on
+# sales), warranty and end of life. Kept: transport details on the BL (own trucks), sales partners
+# and commissions, automatic repetition, delivery-fee rules, and withholding tax on purchases.
+_UNUSED_HIDDEN = {
+	"Item": (
+		"is_fixed_asset",
+		"has_variants",
+		"variants_section",
+		"serial_nos_and_batches",
+		"is_customer_provided_item",
+		"allow_alternative_item",
+		"warranty_period",
+		"end_of_life",
+		"manufacturing",
+		"quality_tab",
+		"deferred_accounting_section",
+		"customer_details",
+		"delivered_by_supplier",
+		"company_restrictions_section",
+	),
+	"Customer": ("portal_users_tab",),
+	"Supplier": ("portal_users_tab", "is_internal_supplier", "company_restrictions_section", "tax_category"),
+	"Sales Order": ("is_subcontracted", "po_no"),
+	"Delivery Note": ("customer_po_details",),
+	"Sales Invoice": ("is_pos", "customer_po_details", "time_sheet_list"),
+	"Purchase Order": ("is_subcontracted", "raw_material_details", "tax_category"),
+	"Purchase Receipt": ("rejected_warehouse", "apply_putaway_rule", "raw_material_details", "tax_category"),
+	"Purchase Invoice": ("rejected_warehouse", "raw_materials_supplied", "tax_category"),
+	"Stock Entry": ("inspection_required", "apply_putaway_rule"),
+}
 
 fixtures = [
 	# Stock comptable flags: parallel ledger, BL before invoice, negative comptable stock.
@@ -131,7 +166,13 @@ fixtures = [
 				+ ["Customer-tax_id-in_import_template"]
 				# ICE, IF and RC with the client's name and type, in « Détails » (CHW-109): the Tax tab
 				# is hidden for the Commercial role (client script below), who still types the ICE.
-				+ ["Customer-ice-insert_after"],
+				+ ["Customer-ice-insert_after"]
+				# Unused features, hidden on the forms (see _UNUSED_HIDDEN).
+				+ [
+					f"{doctype}-{field}-hidden"
+					for doctype, fields in _UNUSED_HIDDEN.items()
+					for field in fields
+				],
 			]
 		],
 	},
