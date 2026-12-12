@@ -66,6 +66,9 @@ _UNUSED_HIDDEN = {
 		"company_restrictions_section",
 	),
 	"Customer": ("portal_users_tab",),
+	# Prospect: industry and market segment as on the client form, and the owner (a user the sales
+	# profiles cannot list).
+	"Prospect": ("industry", "market_segment", "prospect_owner"),
 	"Supplier": ("portal_users_tab", "is_internal_supplier", "company_restrictions_section", "tax_category"),
 	"Sales Order": ("is_subcontracted", "po_no"),
 	"Delivery Note": ("customer_po_details",),

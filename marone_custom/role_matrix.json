@@ -128,7 +128,7 @@
     "Direction": "rw",
     "Gestionnaire": "rw",
     "Commercial": "rw",
-    "Propriétaire": "r",
+    "Propriétaire": "rw",
     "Comptable": "r",
     "System Manager": "rw",
     "Accounts Manager": "rw",

@@ -1998,5 +1998,53 @@
   "property_type": "Check",
   "row_name": null,
   "value": "1"
+ },
+ {
+  "default_value": null,
+  "doc_type": "Prospect",
+  "docstatus": 0,
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocField",
+  "field_name": "industry",
+  "is_system_generated": 0,
+  "modified": "2026-12-12 21:30:00",
+  "module": null,
+  "name": "Prospect-industry-hidden",
+  "property": "hidden",
+  "property_type": "Check",
+  "row_name": null,
+  "value": "1"
+ },
+ {
+  "default_value": null,
+  "doc_type": "Prospect",
+  "docstatus": 0,
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocField",
+  "field_name": "market_segment",
+  "is_system_generated": 0,
+  "modified": "2026-12-12 21:30:00",
+  "module": null,
+  "name": "Prospect-market_segment-hidden",
+  "property": "hidden",
+  "property_type": "Check",
+  "row_name": null,
+  "value": "1"
+ },
+ {
+  "default_value": null,
+  "doc_type": "Prospect",
+  "docstatus": 0,
+  "doctype": "Property Setter",
+  "doctype_or_field": "DocField",
+  "field_name": "prospect_owner",
+  "is_system_generated": 0,
+  "modified": "2026-12-12 21:30:00",
+  "module": null,
+  "name": "Prospect-prospect_owner-hidden",
+  "property": "hidden",
+  "property_type": "Check",
+  "row_name": null,
+  "value": "1"
  }
 ]
