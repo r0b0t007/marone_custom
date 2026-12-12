@@ -596,7 +596,7 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		a prospect's quote makes the client."""
 		from erpnext.selling.doctype.quotation.quotation import make_sales_order
 
-		def quote(user, quotation_to, party_name, **values):
+		def quote(user, quotation_to, party_name, rate=100, **values):
 			frappe.set_user(user)
 			try:
 				return frappe.get_doc(
@@ -608,7 +608,7 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 						"currency": "MAD",
 						"selling_price_list": SELLING,
 						"transaction_date": nowdate(),
-						"items": [{"item_code": ITEM, "qty": 1, "rate": 100}],
+						"items": [{"item_code": ITEM, "qty": 1, "rate": rate}],
 						**values,
 					}
 				).insert()
@@ -622,8 +622,8 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 			finally:
 				frappe.set_user("Administrator")
 
-		# the test item has no price on the reference list: the Direction must approve
-		below = quote(self.proprietaire, "Customer", CUSTOMER)
+		# below the list price (100), whichever list is the reference: the Direction must approve
+		below = quote(self.proprietaire, "Customer", CUSTOMER, rate=80)
 		with self.assertRaisesRegex(frappe.ValidationError, "Direction"):
 			as_user(self.proprietaire, below.submit)
 
