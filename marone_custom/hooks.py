@@ -178,10 +178,20 @@ fixtures = [
 	},
 	# ERPNext shows the naming series again on a new delivery note, despite the hidden Property
 	# Setter: hide it after ERPNext's refresh. The Commercial and Magasinier roles see six fewer tabs
-	# on the client form (CHW-109).
+	# on the client form (CHW-109). « Devis pour » offers a client or a prospect only.
 	{
 		"dt": "Client Script",
-		"filters": [["name", "in", ["Delivery Note - Série masquée", "Customer - Onglets du commercial"]]],
+		"filters": [
+			[
+				"name",
+				"in",
+				[
+					"Delivery Note - Série masquée",
+					"Customer - Onglets du commercial",
+					"Quotation - Devis pour",
+				],
+			]
+		],
 	},
 	# Brand (CHW-123): name, logos (public/images/brand), colours, font, login and e-mail texts,
 	# applied by fake_company_brand.branding. Also holds the Flow switch (CHW-386, Flow hidden).

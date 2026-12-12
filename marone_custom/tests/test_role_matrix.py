@@ -590,6 +590,57 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		commercial = _user("_test_rm_commercial@example.com", "Commercial")
 		self.assertFalse(frappe.has_permission("Item Price", "create", user=commercial))
 
+	def test_quotes_by_the_owner_and_for_prospects(self):
+		"""The owner creates and submits quotes; the sales profiles quote prospects, and the order
+		made from a prospect's quote makes the client. « Devis pour » offers a client or a prospect."""
+		from erpnext.selling.doctype.quotation.quotation import make_sales_order
+
+		# rights only: the below-price approval has its own tests in trade_import (rolled back)
+		frappe.db.set_single_value("Trade Import Settings", "role_vente_sous_prix_liste", None)
+
+		def quote(user, quotation_to, party_name):
+			frappe.set_user(user)
+			try:
+				return frappe.get_doc(
+					{
+						"doctype": "Quotation",
+						"company": COMPANY,
+						"quotation_to": quotation_to,
+						"party_name": party_name,
+						"currency": "MAD",
+						"selling_price_list": SELLING,
+						"transaction_date": nowdate(),
+						"items": [{"item_code": ITEM, "qty": 1, "rate": 100}],
+					}
+				).insert()
+			finally:
+				frappe.set_user("Administrator")
+
+		owner_quote = quote(self.proprietaire, "Customer", CUSTOMER)
+		frappe.set_user(self.proprietaire)
+		owner_quote.submit()
+		frappe.set_user("Administrator")
+		self.assertEqual(owner_quote.docstatus, 1)
+
+		commercial = _user("_test_rm_commercial@example.com", "Commercial")
+		for user in (commercial, self.gestionnaire, self.direction, self.proprietaire):
+			self.assertTrue(frappe.has_permission("Prospect", "create", user=user), user)
+		self.assertFalse(frappe.has_permission("Prospect", "read", user=self.magasinier))
+		frappe.set_user(commercial)
+		prospect = frappe.get_doc(
+			{"doctype": "Prospect", "company_name": "_Test RM Prospect", "company": COMPANY}
+		).insert()
+		frappe.set_user("Administrator")
+		prospect_quote = quote(commercial, "Prospect", prospect.name)
+		frappe.set_user(commercial)
+		prospect_quote.submit()
+		order = make_sales_order(prospect_quote.name)
+		frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Customer", order.customer, "prospect_name"), prospect.name)
+		script = frappe.db.get_value("Client Script", "Quotation - Devis pour", ["dt", "enabled", "script"])
+		self.assertEqual(script[:2], ("Quotation", 1))
+		self.assertIn('["Customer", "Prospect"]', script[2])
+
 	def test_buying_prices_and_the_standard_price_column_stay_hidden(self):
 		"""CHW-387: Item Price rights do not open buying prices; « Prix standard » is a selling price,
 		hidden where the matrix hides them (orders and delivery notes)."""
