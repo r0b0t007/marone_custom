@@ -590,6 +590,90 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		commercial = _user("_test_rm_commercial@example.com", "Commercial")
 		self.assertFalse(frappe.has_permission("Item Price", "create", user=commercial))
 
+	def test_quotes_by_the_owner_and_for_prospects(self):
+		"""The owner creates and submits quotes, and keeps the tax rows they type; below the reference
+		price the Direction still submits. The sales profiles quote prospects, and the order made from
+		a prospect's quote makes the client."""
+		from erpnext.selling.doctype.quotation.quotation import make_sales_order
+
+		def quote(user, quotation_to, party_name, rate=100, **values):
+			frappe.set_user(user)
+			try:
+				return frappe.get_doc(
+					{
+						"doctype": "Quotation",
+						"company": COMPANY,
+						"quotation_to": quotation_to,
+						"party_name": party_name,
+						"currency": "MAD",
+						"selling_price_list": SELLING,
+						"transaction_date": nowdate(),
+						"items": [{"item_code": ITEM, "qty": 1, "rate": rate}],
+						**values,
+					}
+				).insert()
+			finally:
+				frappe.set_user("Administrator")
+
+		def as_user(user, action):
+			frappe.set_user(user)
+			try:
+				return action()
+			finally:
+				frappe.set_user("Administrator")
+
+		# below the list price (100), whichever list is the reference: the Direction must approve
+		below = quote(self.proprietaire, "Customer", CUSTOMER, rate=80)
+		with self.assertRaisesRegex(frappe.ValidationError, "Direction"):
+			as_user(self.proprietaire, below.submit)
+
+		with self.change_settings("Trade Import Settings", role_vente_sous_prix_liste=None):
+			# a fixed charge the owner changes on a saved draft stays (tax rows are level 6)
+			transport = _account("_Test RM Transport facturé", "Income")
+			owner_quote = quote(
+				self.proprietaire,
+				"Customer",
+				CUSTOMER,
+				taxes=[
+					{
+						"charge_type": "Actual",
+						"account_head": transport,
+						"description": "Transport",
+						"tax_amount": 100,
+					}
+				],
+			)
+			owner_quote.taxes[0].tax_amount = 150
+			as_user(self.proprietaire, owner_quote.save)
+			self.assertEqual(
+				flt(frappe.db.get_value("Quotation", owner_quote.name, "total_taxes_and_charges")), 150
+			)
+			as_user(self.proprietaire, owner_quote.submit)
+			self.assertEqual(owner_quote.docstatus, 1)
+
+			commercial = _user("_test_rm_commercial@example.com", "Commercial")
+			for user in (commercial, self.gestionnaire, self.direction, self.proprietaire):
+				self.assertTrue(frappe.has_permission("Prospect", "create", user=user), user)
+			self.assertFalse(frappe.has_permission("Prospect", "read", user=self.magasinier))
+			prospect = as_user(
+				commercial,
+				frappe.get_doc(
+					{"doctype": "Prospect", "company_name": "_Test RM Prospect", "company": COMPANY}
+				).insert,
+			)
+			prospect_quote = quote(commercial, "Prospect", prospect.name)
+			as_user(commercial, prospect_quote.submit)
+
+			def order_for_the_prospect():
+				order = make_sales_order(prospect_quote.name)
+				order.delivery_date = add_days(nowdate(), 3)
+				for row in order.items:
+					row.warehouse = self.warehouse
+				return order.insert()
+
+			order = as_user(commercial, order_for_the_prospect)
+			self.assertEqual(frappe.db.get_value("Customer", order.customer, "prospect_name"), prospect.name)
+
 	def test_buying_prices_and_the_standard_price_column_stay_hidden(self):
 		"""CHW-387: Item Price rights do not open buying prices; « Prix standard » is a selling price,
 		hidden where the matrix hides them (orders and delivery notes)."""
