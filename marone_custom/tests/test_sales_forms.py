@@ -38,6 +38,7 @@ HIDDEN = (
 	"supplier_quotation",
 	"rounding_adjustment",
 	"disable_rounded_total",
+	"sec_tax_breakup",
 )
 # Asked to stay: prospects get quotes, delivery rules wait for the owner, totals stay rounded.
 VISIBLE = ("quotation_to", "shipping_rule", "rounded_total", "grand_total", "selling_price_list")

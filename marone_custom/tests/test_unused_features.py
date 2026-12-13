@@ -14,6 +14,9 @@ KEPT = {
 	"Sales Order": ("auto_repeat", "shipping_rule"),
 	"Purchase Invoice": ("apply_tds",),
 	"Purchase Order": ("incoterm",),
+	# the quote's line keeps the stock available (its discounts follow ERPNext's switch in Accounts
+	# Settings, « enable_discounts_and_margin »)
+	"Quotation Item": ("actual_qty",),
 }
 
 
