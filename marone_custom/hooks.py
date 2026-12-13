@@ -78,9 +78,10 @@ _UNUSED_HIDDEN = {
 	"Purchase Invoice": ("rejected_warehouse", "raw_materials_supplied", "tax_category"),
 	"Stock Entry": ("inspection_required", "apply_putaway_rule"),
 	# The quote, simplified for the sales team (owner, 2026-12-13): no CRM opportunity, territory
-	# (still copied from the client), automatic repetition (kept on orders), own company address
-	# (still filled for the print), payment terms and conditions tab; on its lines, alternative
-	# articles, blanket orders, web-shop notes, page breaks, margins above the list price and weights.
+	# (still copied from the client), automatic repetition (kept on orders; its menu entry is turned
+	# off below), own company address (still filled for the print); the payment terms and conditions
+	# tab shows only once something fills it (below); on its lines, alternative articles, blanket
+	# orders, web-shop notes, page breaks, margins above the list price and weights.
 	# Discounts and margins on lines already follow ERPNext's switch (Accounts Settings, off): the
 	# margins stay hidden if it is turned on.
 	"Quotation": (
@@ -88,7 +89,6 @@ _UNUSED_HIDDEN = {
 		"territory",
 		"auto_repeat_section",
 		"company_address_section",
-		"terms_tab",
 	),
 	"Quotation Item": (
 		"is_alternative",
@@ -187,6 +187,10 @@ fixtures = [
 					)
 				]
 				+ ["Quotation-customer_name-depends_on"]
+				# The quote's terms tab (CHW-109): shown once a template or text fills it, so terms set
+				# as a default later, which print and pass to the order, do not stay out of sight. No
+				# automatic repetition of quotes: « Répéter » leaves their menu.
+				+ ["Quotation-terms_tab-depends_on", "Quotation-main-allow_auto_repeat"]
 				# Client form and invoices (CHW-109): no loyalty programme, no withholding tax (TDS/TCS),
 				# one company, ICE instead of the tax number. Hidden, unused fields.
 				+ [f"Customer-{field}-hidden" for field in _CUSTOMER_HIDDEN]

@@ -69,7 +69,10 @@ class TestSalesForms(IntegrationTestCase):
 		expected = {
 			f"{doctype}-{fieldname}-depends_on" for doctype in _SALES_DOCTYPES for fieldname in CONDITIONS
 		}
-		self.assertEqual(set(conditions), expected | {"Quotation-customer_name-depends_on"})
+		self.assertEqual(
+			set(conditions),
+			expected | {"Quotation-customer_name-depends_on", "Quotation-terms_tab-depends_on"},
+		)
 
 	def test_unused_fields_are_hidden(self):
 		for doctype in _SALES_DOCTYPES:
