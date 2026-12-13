@@ -14,6 +14,8 @@ KEPT = {
 	"Sales Order": ("auto_repeat", "shipping_rule"),
 	"Purchase Invoice": ("apply_tds",),
 	"Purchase Order": ("incoterm",),
+	# the quote's line keeps the stock available
+	"Quotation Item": ("actual_qty",),
 }
 
 
@@ -24,6 +26,13 @@ class TestUnusedFeatures(IntegrationTestCase):
 			for fieldname in fields:
 				self.assertTrue(meta.has_field(fieldname), f"{doctype} has no {fieldname}")
 				self.assertTrue(meta.get_field(fieldname).hidden, f"{doctype} {fieldname}")
+
+	def test_quote_terms_show_once_filled_and_quotes_do_not_repeat(self):
+		meta = frappe.get_meta("Quotation")
+		terms = meta.get_field("terms_tab")
+		self.assertFalse(terms.hidden)
+		self.assertEqual(terms.depends_on, "eval:doc.tc_name || doc.payment_terms_template || doc.terms")
+		self.assertFalse(meta.allow_auto_repeat)
 
 	def test_kept_features_stay_visible(self):
 		# neither the field nor the section or tab that holds it

@@ -77,6 +77,32 @@ _UNUSED_HIDDEN = {
 	"Purchase Receipt": ("rejected_warehouse", "apply_putaway_rule", "raw_material_details", "tax_category"),
 	"Purchase Invoice": ("rejected_warehouse", "raw_materials_supplied", "tax_category"),
 	"Stock Entry": ("inspection_required", "apply_putaway_rule"),
+	# The quote, simplified for the sales team (owner, 2026-12-13): no CRM opportunity, territory
+	# (still copied from the client), automatic repetition (kept on orders; its menu entry is turned
+	# off below), own company address (still filled for the print); the payment terms and conditions
+	# tab shows only once something fills it (below); on its lines, alternative articles, blanket
+	# orders, web-shop notes, page breaks, margins above the list price and weights.
+	# Discounts and margins on lines already follow ERPNext's switch (Accounts Settings, off): the
+	# margins stay hidden if it is turned on.
+	"Quotation": (
+		"opportunity",
+		"territory",
+		"auto_repeat_section",
+		"company_address_section",
+	),
+	"Quotation Item": (
+		"is_alternative",
+		"against_blanket_order",
+		"blanket_order",
+		"blanket_order_rate",
+		"shopping_cart_section",
+		"page_break",
+		"margin_type",
+		"margin_rate_or_amount",
+		"rate_with_margin",
+		"base_rate_with_margin",
+		"item_weight_details",
+	),
 }
 
 fixtures = [
@@ -131,6 +157,7 @@ fixtures = [
 				# - Hidden, unused: barcode scan (may come back), incoterm, tax category, coupon, referral
 				#   partner, competitors, UTM analytics, supplier quotation. Prices are always rounded to
 				#   the dirham: the rounding adjustment and the switch that disables it are hidden too.
+				#   The per-article tax breakdown repeats the taxes table (one TVA rate per article).
 				# - The quote's customer name shows only when it differs from the party (a prospect's
 				#   code); ERPNext compares it with a field quotes do not have, so always showed it.
 				# A name for a field a doctype lacks matches nothing.
@@ -156,9 +183,14 @@ fixtures = [
 						"supplier_quotation",
 						"rounding_adjustment",
 						"disable_rounded_total",
+						"sec_tax_breakup",
 					)
 				]
 				+ ["Quotation-customer_name-depends_on"]
+				# The quote's terms tab (CHW-109): shown once a template or text fills it, so terms set
+				# as a default later, which print and pass to the order, do not stay out of sight. No
+				# automatic repetition of quotes: « Répéter » leaves their menu.
+				+ ["Quotation-terms_tab-depends_on", "Quotation-main-allow_auto_repeat"]
 				# Client form and invoices (CHW-109): no loyalty programme, no withholding tax (TDS/TCS),
 				# one company, ICE instead of the tax number. Hidden, unused fields.
 				+ [f"Customer-{field}-hidden" for field in _CUSTOMER_HIDDEN]

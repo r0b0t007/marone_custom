@@ -38,6 +38,7 @@ HIDDEN = (
 	"supplier_quotation",
 	"rounding_adjustment",
 	"disable_rounded_total",
+	"sec_tax_breakup",
 )
 # Asked to stay: prospects get quotes, delivery rules wait for the owner, totals stay rounded.
 VISIBLE = ("quotation_to", "shipping_rule", "rounded_total", "grand_total", "selling_price_list")
@@ -68,7 +69,10 @@ class TestSalesForms(IntegrationTestCase):
 		expected = {
 			f"{doctype}-{fieldname}-depends_on" for doctype in _SALES_DOCTYPES for fieldname in CONDITIONS
 		}
-		self.assertEqual(set(conditions), expected | {"Quotation-customer_name-depends_on"})
+		self.assertEqual(
+			set(conditions),
+			expected | {"Quotation-customer_name-depends_on", "Quotation-terms_tab-depends_on"},
+		)
 
 	def test_unused_fields_are_hidden(self):
 		for doctype in _SALES_DOCTYPES:
