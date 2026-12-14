@@ -70,8 +70,8 @@ _UNUSED_HIDDEN = {
 	# profiles cannot list).
 	"Prospect": ("industry", "market_segment", "prospect_owner"),
 	"Supplier": ("portal_users_tab", "is_internal_supplier", "company_restrictions_section", "tax_category"),
-	# The order, simplified like the quote (owner, 2026-12-14): territory, own company and dispatch
-	# addresses, projects; on its lines the same as the quote, plus drop shipping, serial numbers,
+	# The order, simplified like the quote (owner, 2026-12-14): territory, own company address and
+	# contact, dispatch address, projects; on its lines the same as the quote, plus drop shipping, serial numbers,
 	# manufacturing, the delivery schedule and the links to material requests and supplier orders
 	# (still filled when ordering from it). The cost center follows ERPNext's accounting dimensions
 	# switch (Accounts Settings, off), left to the accountant; sales partners and commissions follow
