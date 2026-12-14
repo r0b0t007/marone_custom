@@ -70,7 +70,41 @@ _UNUSED_HIDDEN = {
 	# profiles cannot list).
 	"Prospect": ("industry", "market_segment", "prospect_owner"),
 	"Supplier": ("portal_users_tab", "is_internal_supplier", "company_restrictions_section", "tax_category"),
-	"Sales Order": ("is_subcontracted", "po_no"),
+	# The order, simplified like the quote (owner, 2026-12-14): territory, own company and dispatch
+	# addresses, projects; on its lines the same as the quote, plus drop shipping, serial numbers,
+	# manufacturing, the delivery schedule and the links to material requests and supplier orders
+	# (still filled when ordering from it). The cost center follows ERPNext's accounting dimensions
+	# switch (Accounts Settings, off), left to the accountant; sales partners and commissions follow
+	# ERPNext's commission tracking switch (Selling Settings). Automatic repetition stays.
+	"Sales Order": (
+		"is_subcontracted",
+		"po_no",
+		"territory",
+		"col_break46",
+		"dispatch_address_name",
+		"dispatch_address",
+		"project",
+	),
+	"Sales Order Item": (
+		"against_blanket_order",
+		"blanket_order",
+		"blanket_order_rate",
+		"shopping_cart_section",
+		"page_break",
+		"margin_type",
+		"margin_rate_or_amount",
+		"rate_with_margin",
+		"base_rate_with_margin",
+		"item_weight_details",
+		"drop_ship_section",
+		"ensure_delivery_based_on_produced_serial_no",
+		"manufacturing_section_section",
+		"production_plan_qty",
+		"work_order_qty",
+		"sales_order_schedule_section",
+		"inter_transfer_reference_section",
+		"project",
+	),
 	"Delivery Note": ("customer_po_details",),
 	"Sales Invoice": ("is_pos", "customer_po_details", "time_sheet_list"),
 	"Purchase Order": ("is_subcontracted", "raw_material_details", "tax_category"),
@@ -187,10 +221,14 @@ fixtures = [
 					)
 				]
 				+ ["Quotation-customer_name-depends_on"]
-				# The quote's terms tab (CHW-109): shown once a template or text fills it, so terms set
-				# as a default later, which print and pass to the order, do not stay out of sight. No
+				# The terms tab of quotes and orders (CHW-109): shown once a template or text fills it,
+				# so terms set as a default later, which print and pass on, do not stay out of sight. No
 				# automatic repetition of quotes: « Répéter » leaves their menu.
-				+ ["Quotation-terms_tab-depends_on", "Quotation-main-allow_auto_repeat"]
+				+ [
+					"Quotation-terms_tab-depends_on",
+					"Sales Order-payment_schedule_section-depends_on",
+					"Quotation-main-allow_auto_repeat",
+				]
 				# Client form and invoices (CHW-109): no loyalty programme, no withholding tax (TDS/TCS),
 				# one company, ICE instead of the tax number. Hidden, unused fields.
 				+ [f"Customer-{field}-hidden" for field in _CUSTOMER_HIDDEN]

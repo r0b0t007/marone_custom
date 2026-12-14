@@ -71,7 +71,12 @@ class TestSalesForms(IntegrationTestCase):
 		}
 		self.assertEqual(
 			set(conditions),
-			expected | {"Quotation-customer_name-depends_on", "Quotation-terms_tab-depends_on"},
+			expected
+			| {
+				"Quotation-customer_name-depends_on",
+				"Quotation-terms_tab-depends_on",
+				"Sales Order-payment_schedule_section-depends_on",
+			},
 		)
 
 	def test_unused_fields_are_hidden(self):
