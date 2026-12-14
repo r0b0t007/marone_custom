@@ -11,7 +11,10 @@ KEPT = {
 	"Delivery Note": ("transporter", "vehicle_no", "driver"),
 	"Customer": ("default_sales_partner", "sales_team"),
 	"Item": ("grant_commission", "country_of_origin", "customs_tariff_number", "supplier_items"),
-	"Sales Order": ("auto_repeat", "shipping_rule"),
+	# (an order's sales partner and team follow ERPNext's switch in Selling Settings,
+	# « enable_tracking_sales_commissions »)
+	"Sales Order": ("auto_repeat", "shipping_rule", "set_warehouse"),
+	"Sales Order Item": ("delivery_date", "warehouse", "actual_qty", "delivered_qty", "grant_commission"),
 	"Purchase Invoice": ("apply_tds",),
 	"Purchase Order": ("incoterm",),
 	# the quote's line keeps the stock available
@@ -27,12 +30,15 @@ class TestUnusedFeatures(IntegrationTestCase):
 				self.assertTrue(meta.has_field(fieldname), f"{doctype} has no {fieldname}")
 				self.assertTrue(meta.get_field(fieldname).hidden, f"{doctype} {fieldname}")
 
-	def test_quote_terms_show_once_filled_and_quotes_do_not_repeat(self):
-		meta = frappe.get_meta("Quotation")
-		terms = meta.get_field("terms_tab")
-		self.assertFalse(terms.hidden)
-		self.assertEqual(terms.depends_on, "eval:doc.tc_name || doc.payment_terms_template || doc.terms")
-		self.assertFalse(meta.allow_auto_repeat)
+	def test_terms_show_once_filled_and_quotes_do_not_repeat(self):
+		for doctype, tab in (("Quotation", "terms_tab"), ("Sales Order", "payment_schedule_section")):
+			terms = frappe.get_meta(doctype).get_field(tab)
+			self.assertFalse(terms.hidden, doctype)
+			self.assertEqual(
+				terms.depends_on, "eval:doc.tc_name || doc.payment_terms_template || doc.terms", doctype
+			)
+		self.assertFalse(frappe.get_meta("Quotation").allow_auto_repeat)
+		self.assertTrue(frappe.get_meta("Sales Order").allow_auto_repeat)
 
 	def test_kept_features_stay_visible(self):
 		# neither the field nor the section or tab that holds it
