@@ -76,6 +76,7 @@ class TestSalesForms(IntegrationTestCase):
 				"Quotation-customer_name-depends_on",
 				"Quotation-terms_tab-depends_on",
 				"Sales Order-payment_schedule_section-depends_on",
+				"Delivery Note-terms_tab-depends_on",
 			},
 		)
 
