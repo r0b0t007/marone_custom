@@ -47,7 +47,8 @@ _INVOICE_HIDDEN = ("loyalty_points_redemption", "apply_tds")
 # alternative articles, deferred accounting, putaway rules, the client and supplier portals,
 # internal suppliers and company restrictions (one company), tax categories on purchases (as on
 # sales), warranty and end of life. Kept: transport details on the BL (own trucks), sales partners
-# and commissions, automatic repetition, delivery-fee rules, and withholding tax on purchases.
+# and commissions, automatic repetition (on orders only), delivery-fee rules, and withholding tax
+# on purchases.
 _UNUSED_HIDDEN = {
 	"Item": (
 		"is_fixed_asset",
@@ -105,7 +106,35 @@ _UNUSED_HIDDEN = {
 		"inter_transfer_reference_section",
 		"project",
 	),
-	"Delivery Note": ("customer_po_details",),
+	# The delivery note, simplified like the order (owner, 2026-12-14): territory, own company address
+	# and contact, dispatch address, installation, automatic repetition (its menu entry is turned off
+	# below; orders keep it) and the inter-company reference; on its lines, the barcode (scanning
+	# may come back with the header's), weights, page breaks, lots and serial numbers, quality
+	# inspection, installed quantity and the expense account (still filled from the article and
+	# company defaults: before perpetual inventory is turned on, the company's default expense account
+	# must be set, or a delivery note missing one cannot be fixed on the form). Transport details, instructions and printing without amounts stay.
+	"Delivery Note": (
+		"customer_po_details",
+		"territory",
+		"company_address_section",
+		"dispatch_address_name",
+		"dispatch_address",
+		"per_installed",
+		"auto_repeat_section",
+		"inter_company_reference",
+	),
+	"Delivery Note Item": (
+		"barcode",
+		"has_item_scanned",
+		"item_weight_details",
+		"page_break",
+		"section_break_40",
+		"section_break_qyjv",
+		"actual_batch_qty",
+		"quality_inspection",
+		"installed_qty",
+		"accounting_details_section",
+	),
 	"Sales Invoice": ("is_pos", "customer_po_details", "time_sheet_list"),
 	"Purchase Order": ("is_subcontracted", "raw_material_details", "tax_category"),
 	"Purchase Receipt": ("rejected_warehouse", "apply_putaway_rule", "raw_material_details", "tax_category"),
@@ -221,13 +250,16 @@ fixtures = [
 					)
 				]
 				+ ["Quotation-customer_name-depends_on"]
-				# The terms tab of quotes and orders (CHW-109): shown once a template or text fills it,
-				# so terms set as a default later, which print and pass on, do not stay out of sight. No
-				# automatic repetition of quotes: « Répéter » leaves their menu.
+				# The terms tab of quotes, orders and delivery notes (CHW-109): shown once a template or
+				# text fills it, so terms set as a default later, which print and pass on, do not stay out
+				# of sight. No automatic repetition of quotes and delivery notes: « Répéter » leaves their
+				# menu (orders keep it).
 				+ [
 					"Quotation-terms_tab-depends_on",
 					"Sales Order-payment_schedule_section-depends_on",
+					"Delivery Note-terms_tab-depends_on",
 					"Quotation-main-allow_auto_repeat",
+					"Delivery Note-main-allow_auto_repeat",
 				]
 				# Client form and invoices (CHW-109): no loyalty programme, no withholding tax (TDS/TCS),
 				# one company, ICE instead of the tax number. Hidden, unused fields.
