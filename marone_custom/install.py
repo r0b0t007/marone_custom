@@ -1,5 +1,6 @@
 import frappe
 from frappe import _
+from frappe.model.rename_doc import rename_doc
 from frappe.utils.nestedset import NestedSetChildExistsError
 
 TENANT_LANGUAGE = "fr"
@@ -24,6 +25,12 @@ CUSTOMER_GROUPS = (
 # site's language. They are deleted when nothing uses them; a group still in use (a customer, a
 # pricing rule...) stays until its records are moved to a French group.
 ERPNEXT_DEFAULT_CUSTOMER_GROUPS = ("Individual", "Commercial", "Non Profit", "Government")
+
+# ERPNext's default unit, « Nos » (numbers), prints as it is on quotes and invoices (« 1 Nos »): it is
+# renamed « Unité » (CHW-109). The rename follows every link: articles, documents, conversion
+# factors and the default unit in Stock Settings.
+ERPNEXT_DEFAULT_UOM = "Nos"
+TENANT_DEFAULT_UOM = "Unité"
 
 # Expense types for staff travel (CHW-379). Created by code, not fixtures: each type holds one
 # expense account per company, and a fixture would carry those rows, fail on a site without that
@@ -55,9 +62,10 @@ def after_install() -> None:
 	setup_document_numbering()
 	if frappe.is_setup_complete():
 		setup_customer_groups()
+		rename_default_uom_or_log()
 
 
-def after_setup_wizard(args=None) -> None:
+def after_setup_wizard(_wizard_args=None) -> None:
 	# An error here would roll the whole wizard back, company and chart of accounts included: log it
 	# instead. The groups can then be set up from the console with setup_customer_groups().
 	frappe.db.savepoint("setup_customer_groups")
@@ -66,6 +74,42 @@ def after_setup_wizard(args=None) -> None:
 	except Exception:
 		frappe.db.rollback(save_point="setup_customer_groups")
 		frappe.log_error("Groupes de clients non créés")
+	# The wizard creates ERPNext's units and makes « Nos » the default.
+	rename_default_uom_or_log()
+
+
+def rename_default_uom_or_log() -> None:
+	"""Runs after the setup wizard, at install on a site already set up, and once through a patch on a
+	site installed before. A failure (an article listing both units, Stock Settings refusing its save)
+	is logged and leaves « Nos » as it was: it never stops the wizard, an install or a migrate; the
+	rename can be run again from the console once the cause is fixed."""
+	frappe.db.savepoint("rename_default_uom")
+	try:
+		rename_default_uom()
+	except Exception:
+		frappe.db.rollback(save_point="rename_default_uom")
+		frappe.log_error(_("Unité « {0} » non renommée").format(ERPNEXT_DEFAULT_UOM))
+
+
+def rename_default_uom(old: str | None = None, new: str | None = None) -> None:
+	"""When the new unit exists already (made by hand, in any case or accents), « Nos » is merged
+	into it, which keeps « whole number » if « Nos » had it."""
+	old, new = old or ERPNEXT_DEFAULT_UOM, new or TENANT_DEFAULT_UOM
+	if not frappe.db.exists("UOM", old):
+		return
+	# The database compares names without case or accents: merge into the name as it is stored.
+	target = frappe.db.get_value("UOM", new)
+	if target and frappe.db.get_value("UOM", old, "must_be_whole_number"):
+		frappe.db.set_value("UOM", target, "must_be_whole_number", 1)
+	rename_doc(
+		"UOM",
+		old,
+		target or new,
+		merge=bool(target),
+		ignore_permissions=True,
+		show_alert=False,
+		rebuild_search=False,
+	)
 
 
 def setup_customer_groups() -> None:
