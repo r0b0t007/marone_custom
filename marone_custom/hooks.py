@@ -110,9 +110,11 @@ _UNUSED_HIDDEN = {
 	# and contact, dispatch address, installation, automatic repetition (its menu entry is turned off
 	# below; orders keep it) and the inter-company reference; on its lines, the barcode (scanning
 	# may come back with the header's), weights, page breaks, lots and serial numbers, quality
-	# inspection, installed quantity and the expense account (still filled from the article and
-	# company defaults: before perpetual inventory is turned on, the company's default expense account
-	# must be set, or a delivery note missing one cannot be fixed on the form). Transport details, instructions and printing without amounts stay.
+	# inspection, installed quantity and the expense account. With perpetual inventory on, that account
+	# is required at submit and comes from the article's, item group's or brand's « Compte COGS par
+	# défaut », else the company's « Compte de charges (achats) par défaut » (default_expense_account):
+	# that company default must stay set to an expense account, or a delivery note cannot be fixed on
+	# the form. Transport details, instructions and printing without amounts stay.
 	"Delivery Note": (
 		"customer_po_details",
 		"territory",
