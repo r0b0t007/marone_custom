@@ -65,7 +65,7 @@ def after_install() -> None:
 		rename_default_uom_or_log()
 
 
-def after_setup_wizard(args=None) -> None:
+def after_setup_wizard(_wizard_args=None) -> None:
 	# An error here would roll the whole wizard back, company and chart of accounts included: log it
 	# instead. The groups can then be set up from the console with setup_customer_groups().
 	frappe.db.savepoint("setup_customer_groups")
