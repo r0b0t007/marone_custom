@@ -90,6 +90,11 @@ class TestInstall(IntegrationTestCase):
 		from marone_custom import install
 
 		errors = frappe.db.count("Error Log")
-		with patch.object(install, "setup_customer_groups", side_effect=frappe.ValidationError):
+		with (
+			patch.object(install, "setup_customer_groups", side_effect=frappe.ValidationError),
+			patch.object(install, "rename_default_uom_or_log") as rename,
+		):
 			install.after_setup_wizard({})
+		# the unit is renamed even when the groups fail
+		rename.assert_called_once()
 		self.assertEqual(frappe.db.count("Error Log"), errors + 1)
