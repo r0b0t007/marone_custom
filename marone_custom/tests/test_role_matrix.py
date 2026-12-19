@@ -557,6 +557,33 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 				self.assertFalse(frappe.has_permission(doctype, "read", user=commercial))
 				self.assertTrue(frappe.has_permission(doctype, "read", user=self.direction))
 
+		from frappe.boot import get_module_sidebars
+		from frappe.desk.search import search_widget
+
+		group = _tree_leaf("Customer Group", "All Customer Groups", "_Test RM Groupe")
+		territory = _tree_leaf("Territory", "All Territories", "_Test RM Région")
+		frappe.set_user(commercial)
+		try:
+			# picked in a link field
+			self.assertIn(territory, str(search_widget("Territory", txt="_Test RM", filters={"is_group": 0})))
+			customer = frappe.get_doc(
+				{
+					"doctype": "Customer",
+					"customer_name": "_Test RM Client Configuration",
+					"customer_group": group,
+					"territory": territory,
+				}
+			).insert()
+			self.assertEqual((customer.customer_group, customer.territory), (group, territory))
+			# and gone from the Ventes menu
+			selling = get_module_sidebars().get("Selling")
+			self.assertTrue(selling)
+			links = {item.get("link_to") for item in selling["items"]}
+			self.assertTrue({"Quotation", "Customer"} <= links)
+			self.assertFalse(links & {"Customer Group", "Territory", "Sales Person"})
+		finally:
+			frappe.set_user("Administrator")
+
 	def test_client_prices_by_direction_and_gestionnaire(self):
 		"""CHW-387: the Direction and the Gestionnaire set client prices, with an end date at most 12
 		months away; below the standard price only the Direction does; standard prices stay with the
