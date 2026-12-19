@@ -547,6 +547,16 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		self.assertEqual(data_import.reference_doctype, "Item")
 
+	def test_the_commercial_picks_the_sales_setup_without_opening_it(self):
+		"""Owner, 2026-12-19: customer groups, territories and sales persons are picked on a client or a
+		quote but leave the Commercial's menu, which lists what a user can read."""
+		commercial = _user("_test_rm_commercial@example.com", "Commercial")
+		for doctype in ("Customer Group", "Territory", "Sales Person"):
+			with self.subTest(doctype=doctype):
+				self.assertTrue(frappe.has_permission(doctype, "select", user=commercial))
+				self.assertFalse(frappe.has_permission(doctype, "read", user=commercial))
+				self.assertTrue(frappe.has_permission(doctype, "read", user=self.direction))
+
 	def test_client_prices_by_direction_and_gestionnaire(self):
 		"""CHW-387: the Direction and the Gestionnaire set client prices, with an end date at most 12
 		months away; below the standard price only the Direction does; standard prices stay with the
