@@ -98,3 +98,22 @@ class TestInstall(IntegrationTestCase):
 		# the unit is renamed even when the groups fail
 		rename.assert_called_once()
 		self.assertEqual(frappe.db.count("Error Log"), errors + 1)
+
+	def test_subscriptions_are_turned_off_with_erpnexts_switch(self):
+		from erpnext.accounts.doctype.accounts_settings.accounts_settings import toggle_subscription_sections
+
+		from marone_custom.install import turn_off_subscriptions
+
+		frappe.db.savepoint("test_subscriptions")
+		try:
+			frappe.db.set_single_value("Accounts Settings", "enable_subscription", 1)
+			toggle_subscription_sections(hide=False)
+			self.assertFalse(frappe.get_meta("Sales Invoice").get_field("subscription_section").hidden)
+			turn_off_subscriptions()
+			self.assertFalse(frappe.db.get_single_value("Accounts Settings", "enable_subscription"))
+			for doctype in ("Sales Invoice", "Purchase Invoice", "Payment Request"):
+				self.assertTrue(frappe.get_meta(doctype).get_field("subscription_section").hidden, doctype)
+		finally:
+			frappe.db.rollback(save_point="test_subscriptions")
+			for doctype in ("Sales Invoice", "Purchase Invoice", "Payment Request"):
+				frappe.clear_cache(doctype=doctype)

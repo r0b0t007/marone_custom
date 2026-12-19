@@ -6,7 +6,8 @@ from frappe.tests import IntegrationTestCase
 from marone_custom.hooks import _UNUSED_HIDDEN
 
 # Kept on the owner's answer (2026-12-12): own trucks, sales partners, automatic repetition (orders
-# only since 2026-12-14), delivery-fee rules; withholding tax on purchases waits for the accountant.
+# only since 2026-12-14; invoices lost it on 2026-12-19), delivery-fee rules; withholding tax on
+# purchases waits for the accountant.
 KEPT = {
 	"Delivery Note": (
 		"transporter",
@@ -29,6 +30,16 @@ KEPT = {
 	"Purchase Order": ("incoterm",),
 	# the quote's line keeps the stock available
 	"Quotation Item": ("actual_qty",),
+	# the invoice keeps its accounts, credit notes, advances and terms (owner, 2026-12-19)
+	"Sales Invoice": (
+		"debit_to",
+		"is_return",
+		"return_against",
+		"advances",
+		"payment_terms_template",
+		"terms",
+	),
+	"Sales Invoice Item": ("income_account", "sales_order", "delivery_note"),
 }
 
 
@@ -79,6 +90,10 @@ class TestUnusedFeatures(IntegrationTestCase):
 			self.assertEqual(terms.depends_on, condition, doctype)
 		self.assertFalse(frappe.get_meta("Quotation").allow_auto_repeat)
 		self.assertFalse(frappe.get_meta("Delivery Note").allow_auto_repeat)
+		self.assertFalse(frappe.get_meta("Sales Invoice").allow_auto_repeat)
+		rules = frappe.get_meta("Sales Invoice").get_field("pricing_rule_details")
+		self.assertFalse(rules.hidden)
+		self.assertEqual(rules.depends_on, "eval:(doc.pricing_rules || []).length")
 		self.assertTrue(frappe.get_meta("Sales Order").allow_auto_repeat)
 
 	def test_kept_features_stay_visible(self):

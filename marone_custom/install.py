@@ -53,8 +53,9 @@ HRMS_DEFAULT_EXPENSE_CLAIM_TYPES = ("Calls", "Food", "Medical", "Others", "Trave
 
 
 def after_install() -> None:
-	"""Set the tenant site language (French first), the expense types, the document numbering and,
-	on a site already set up, the customer groups (a new site gets them after its setup wizard)."""
+	"""Set the tenant site language (French first), the expense types, the document numbering, no
+	subscriptions and, on a site already set up, the customer groups and the « Unité » unit (a new
+	site gets them after its setup wizard)."""
 	from marone_custom.numbering import setup_document_numbering
 
 	frappe.db.set_single_value("System Settings", "language", TENANT_LANGUAGE)
@@ -63,6 +64,7 @@ def after_install() -> None:
 	if frappe.is_setup_complete():
 		setup_customer_groups()
 		rename_default_uom_or_log()
+	turn_off_subscriptions()
 
 
 def after_setup_wizard(_wizard_args=None) -> None:
@@ -76,6 +78,18 @@ def after_setup_wizard(_wizard_args=None) -> None:
 		frappe.log_error("Groupes de clients non créés")
 	# The wizard creates ERPNext's units and makes « Nos » the default.
 	rename_default_uom_or_log()
+
+
+def turn_off_subscriptions() -> None:
+	"""The owner does not invoice by subscription (2026-12-19). ERPNext's switch (Accounts Settings,
+	« Enable Subscription », on by default) hides the subscription section of sales and purchase
+	invoices, POS invoices and payment requests with its own Property Setters, which a fixture would
+	fight. Runs at install and once
+	through a patch; switching it back on in Accounts Settings shows the section again."""
+	from erpnext.accounts.doctype.accounts_settings.accounts_settings import toggle_subscription_sections
+
+	frappe.db.set_single_value("Accounts Settings", "enable_subscription", 0)
+	toggle_subscription_sections(hide=True)
 
 
 def rename_default_uom_or_log() -> None:

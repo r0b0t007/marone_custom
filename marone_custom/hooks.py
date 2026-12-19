@@ -137,7 +137,38 @@ _UNUSED_HIDDEN = {
 		"installed_qty",
 		"accounting_details_section",
 	),
-	"Sales Invoice": ("is_pos", "customer_po_details", "time_sheet_list"),
+	# The invoice, simplified like the delivery note (owner, 2026-12-19): territory, own company
+	# address and contact, dispatch address, automatic repetition (its menu entry is turned off
+	# below) and the inter-company reference; on its lines, the barcode, weights, page breaks, drop
+	# shipping, POS invoice references, deferred revenue, asset sale fields (an asset is sold from
+	# the Asset form, which fills them) and the withholding tax category (withholding waits for the
+	# accountant). Subscriptions follow ERPNext's switch, turned off at install (install.py); the
+	# applied pricing rules show only when a rule applied (below). The accounting details
+	# (receivable account, income account), credit notes, advance payments and the terms tab stay.
+	"Sales Invoice": (
+		"is_pos",
+		"customer_po_details",
+		"time_sheet_list",
+		"territory",
+		"company_address_section",
+		"dispatch_address_name",
+		"dispatch_address",
+		"automation_section",
+		"inter_company_invoice_reference",
+	),
+	"Sales Invoice Item": (
+		"barcode",
+		"has_item_scanned",
+		"section_break_18",
+		"page_break",
+		"drop_ship",
+		"pos_invoice",
+		"pos_invoice_item",
+		"deferred_revenue",
+		"asset",
+		"finance_book",
+		"tax_withholding_category",
+	),
 	"Purchase Order": ("is_subcontracted", "raw_material_details", "tax_category"),
 	"Purchase Receipt": ("rejected_warehouse", "apply_putaway_rule", "raw_material_details", "tax_category"),
 	"Purchase Invoice": ("rejected_warehouse", "raw_materials_supplied", "tax_category"),
@@ -254,14 +285,17 @@ fixtures = [
 				+ ["Quotation-customer_name-depends_on"]
 				# The terms tab of quotes, orders and delivery notes (CHW-109): shown once a template or
 				# text fills it, so terms set as a default later, which print and pass on, do not stay out
-				# of sight. No automatic repetition of quotes and delivery notes: « Répéter » leaves their
-				# menu (orders keep it).
+				# of sight. The invoice's applied pricing rules show only when a rule applied, so a price
+				# that a rule changed keeps its reason. No automatic repetition of quotes, delivery notes
+				# and invoices: « Répéter » leaves their menu (orders keep it).
 				+ [
 					"Quotation-terms_tab-depends_on",
 					"Sales Order-payment_schedule_section-depends_on",
 					"Delivery Note-terms_tab-depends_on",
+					"Sales Invoice-pricing_rule_details-depends_on",
 					"Quotation-main-allow_auto_repeat",
 					"Delivery Note-main-allow_auto_repeat",
+					"Sales Invoice-main-allow_auto_repeat",
 				]
 				# Client form and invoices (CHW-109): no loyalty programme, no withholding tax (TDS/TCS),
 				# one company, ICE instead of the tax number. Hidden, unused fields.
