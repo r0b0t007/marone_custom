@@ -145,10 +145,8 @@ _UNUSED_HIDDEN = {
 	# accountant). Subscriptions follow ERPNext's switch, turned off at install (install.py); the
 	# applied pricing rules show only when a rule applied (below). The accounting details
 	# (receivable account, income account), credit notes, advance payments and the terms tab stay.
-	# « Update stock » too (owner, 2026-12-19): a delivery note comes before every invoice
-	# (trade_import's require_delivery_note_before_invoice), so goods move and come back through
-	# delivery notes and their returns, never through the invoice; its warehouses and stock
-	# details follow it.
+	# « Update stock » is hidden by trade_import while a delivery note is required before invoicing
+	# (owner, 2026-12-19), which this tenant's settings turn on.
 	"Sales Invoice": (
 		"is_pos",
 		"customer_po_details",
@@ -159,7 +157,6 @@ _UNUSED_HIDDEN = {
 		"dispatch_address",
 		"automation_section",
 		"inter_company_invoice_reference",
-		"update_stock",
 	),
 	"Sales Invoice Item": (
 		"barcode",
