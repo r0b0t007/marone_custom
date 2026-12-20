@@ -14,6 +14,7 @@
   "Known limits: a whitelisted method that returns a cost (get_item_details valuation_rate, stock_reconciliation.get_stock_balance_for) still answers to any role allowed to call it; a mapped document (Create > Delivery Note from an order) reaches the browser with its hidden values; header discount_amount and additional_discount_percentage stay visible on delivery notes (parent input fields are not hidden, or new documents would lose them); the version history sent with a form and Jinja print formats are not filtered.",
   "Modules: what each profile sees in the menu (sidebar, desktop icons, workspaces); every other module is blocked through a Module Profile of the same name. Navigation only: the rights above still decide what a user may open. Configuration (Setup) also holds the Accueil page, so only the owner sees it. A user with two profiles (owner + Direction) sees both lists.",
   "Commercial and the sales setup (owner, 2026-12-19): customer groups, territories and sales persons are select only (l) for the Commercial: picked on a client or a quote, never opened, so they leave the « Configuration » part of its Ventes and CRM menus (the menu shows what a user can read).",
+  "Client statements (owner, 2026-12-20): the Direction and the Gestionnaire print « Relevé de compte » like the Comptable and the owner. They get select only (l) on GL Entry, which trade_import's statement accepts: ERPNext's General Ledger builds the client's rows with it, while the ledger itself (its cost of goods sold lines among others) stays closed to them. The monthly collection report (Customer Collection By Month) goes to the same four roles as Accounts Receivable.",
   "Cards: the « Configuration » card of the Ventes page (tax and terms templates, shipping rules, sales partners) goes to those who manage them. Every role reads the templates to pick them on a quote, and Frappe shows a card to whoever reads one of its links. The templates stay in the Comptabilité and Achats pages."
  ],
  "roles": ["Direction", "Gestionnaire", "Commercial", "Magasinier", "Propriétaire", "Comptable"],
@@ -56,7 +57,7 @@
   "Landed Cost Voucher": {"Propriétaire": "rwcsx", "Comptable": "r"},
 
   "Journal Entry": {"Comptable": "rwcsx", "Propriétaire": "r"},
-  "GL Entry": {"Comptable": "r", "Propriétaire": "r"},
+  "GL Entry": {"Comptable": "r", "Propriétaire": "r", "Direction": "l", "Gestionnaire": "l"},
   "Payment Ledger Entry": {"Comptable": "r", "Propriétaire": "r"},
 
   "Warehouse": "r",
@@ -159,6 +160,7 @@
   "Purchase Register": ["Propriétaire", "Comptable"],
   "Stock Projected Qty": ["Direction", "Gestionnaire", "Commercial", "Magasinier", "Propriétaire", "Comptable"],
   "Accounts Receivable": ["Direction", "Gestionnaire", "Propriétaire", "Comptable"],
+  "Customer Collection By Month": ["Direction", "Gestionnaire", "Propriétaire", "Comptable"],
   "Sales Register": ["Direction", "Propriétaire", "Comptable"],
   "General Ledger": ["Propriétaire", "Comptable"],
   "Accounts Payable": ["Propriétaire", "Comptable"]
