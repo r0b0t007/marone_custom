@@ -589,8 +589,10 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		monthly collections, without opening the ledger."""
 		for user in (self.direction, self.gestionnaire):
 			with self.subTest(user=user):
-				self.assertTrue(frappe.has_permission("GL Entry", "select", user=user))
-				self.assertFalse(frappe.has_permission("GL Entry", "read", user=user))
+				# the ageing under the balance lists the Journal Entries with the user's permissions
+				for doctype in ("GL Entry", "Journal Entry"):
+					self.assertTrue(frappe.has_permission(doctype, "select", user=user))
+					self.assertFalse(frappe.has_permission(doctype, "read", user=user))
 		report = frappe.get_doc("Report", "Customer Collection By Month")
 		for user in (self.direction, self.gestionnaire, self.proprietaire):
 			with self.subTest(user=user):
