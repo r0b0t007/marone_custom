@@ -584,6 +584,24 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		finally:
 			frappe.set_user("Administrator")
 
+	def test_statements_and_collections_for_the_sales_managers(self):
+		"""Owner, 2026-12-20: the Direction and the Gestionnaire print client statements and read the
+		monthly collections, without opening the ledger."""
+		for user in (self.direction, self.gestionnaire):
+			with self.subTest(user=user):
+				# the ageing under the balance lists the Journal Entries with the user's permissions
+				for doctype in ("GL Entry", "Journal Entry"):
+					self.assertTrue(frappe.has_permission(doctype, "select", user=user))
+					self.assertFalse(frappe.has_permission(doctype, "read", user=user))
+		report = frappe.get_doc("Report", "Customer Collection By Month")
+		for user in (self.direction, self.gestionnaire, self.proprietaire):
+			with self.subTest(user=user):
+				frappe.set_user(user)
+				try:
+					self.assertTrue(report.is_permitted())
+				finally:
+					frappe.set_user("Administrator")
+
 	def test_client_prices_by_direction_and_gestionnaire(self):
 		"""CHW-387: the Direction and the Gestionnaire set client prices, with an end date at most 12
 		months away; below the standard price only the Direction does; standard prices stay with the
