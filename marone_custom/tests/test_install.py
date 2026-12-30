@@ -117,3 +117,38 @@ class TestInstall(IntegrationTestCase):
 			frappe.db.rollback(save_point="test_subscriptions")
 			for doctype in ("Sales Invoice", "Purchase Invoice", "Payment Request"):
 				frappe.clear_cache(doctype=doctype)
+
+	def test_only_the_default_sales_tax_template_stays_enabled(self):
+		from marone_custom.install import disable_other_sales_tva
+
+		company = frappe.db.get_value("Company", {}, "name")
+		account = frappe.db.get_value("Account", {"company": company, "account_type": "Tax", "is_group": 0})
+		if not account:
+			self.skipTest("no company with a tax account")
+		template = "Sales Taxes and Charges Template"
+
+		def make(title, rate, is_default=0):
+			row = {"charge_type": "On Net Total", "account_head": account, "rate": rate, "description": "TVA"}
+			return (
+				frappe.get_doc(
+					{
+						"doctype": template,
+						"title": title,
+						"company": company,
+						"is_default": is_default,
+						"taxes": [row],
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
+
+		frappe.db.savepoint("test_sales_tva")
+		try:
+			default = make("_Test TVA 20", 20, is_default=1)
+			other = make("_Test TVA 14", 14)
+			disable_other_sales_tva()
+			self.assertEqual(frappe.db.get_value(template, other, "disabled"), 1)
+			self.assertEqual(frappe.db.get_value(template, default, "disabled"), 0)
+		finally:
+			frappe.db.rollback(save_point="test_sales_tva")

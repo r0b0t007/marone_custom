@@ -698,11 +698,13 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 					}
 				],
 			)
-			owner_quote.taxes[0].tax_amount = 150
+			# the 20 % TVA row comes first (trade_import.sales_tax, CHW-395)
+			self.assertEqual([row.charge_type for row in owner_quote.taxes], ["On Net Total", "Actual"])
+			owner_quote.taxes[1].tax_amount = 150
 			as_user(self.proprietaire, owner_quote.save)
-			self.assertEqual(
-				flt(frappe.db.get_value("Quotation", owner_quote.name, "total_taxes_and_charges")), 150
-			)
+			saved = frappe.get_doc("Quotation", owner_quote.name)
+			self.assertEqual(flt(saved.taxes[1].tax_amount), 150)
+			self.assertEqual(flt(saved.total_taxes_and_charges), flt(saved.taxes[0].tax_amount) + 150)
 			as_user(self.proprietaire, owner_quote.submit)
 			self.assertEqual(owner_quote.docstatus, 1)
 
