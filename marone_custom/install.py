@@ -53,14 +53,16 @@ HRMS_DEFAULT_EXPENSE_CLAIM_TYPES = ("Calls", "Food", "Medical", "Others", "Trave
 
 
 def after_install() -> None:
-	"""Set the tenant site language (French first), the expense types, the document numbering, no
-	subscriptions and, on a site already set up, the customer groups and the « Unité » unit (a new
+	"""Set the tenant site language (French first), the expense types, the document numbering, orders
+	in the Stock menu, no subscriptions and, on a site already set up, the customer groups and the « Unité » unit (a new
 	site gets them after its setup wizard)."""
 	from marone_custom.numbering import setup_document_numbering
+	from marone_custom.stock_menu import add_orders_to_stock_menu
 
 	frappe.db.set_single_value("System Settings", "language", TENANT_LANGUAGE)
 	setup_expense_claim_types()
 	setup_document_numbering()
+	add_orders_to_stock_menu()
 	if frappe.is_setup_complete():
 		setup_customer_groups()
 		rename_default_uom_or_log()
