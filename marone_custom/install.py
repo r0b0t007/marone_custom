@@ -53,10 +53,12 @@ HRMS_DEFAULT_EXPENSE_CLAIM_TYPES = ("Calls", "Food", "Medical", "Others", "Trave
 
 # Sales TVA (CHW-395): every sale carries 20 %, no client is exempt (owner, 2026-12-30). trade_import
 # applies each company's default sales tax template (fixtures/trade_import_settings.json); the other
-# sales template ERPNext creates for Morocco (« Morocco VAT 10% ») is disabled, so nobody picks it.
-# Disabled, not deleted: it can be enabled again. Item tax templates and purchase templates stay:
-# both serve purchases, and ERPNext's « Morocco VAT 10% » item template sets its own 10 % account,
-# never the rate of the 20 % sales row.
+# sales template ERPNext creates for Morocco (« Morroco VAT 10% », renamed « Morocco VAT 10% » by
+# morocco_localization) is disabled, so nobody picks it. Disabled, not deleted: it can be enabled
+# again. Documents that used it keep their rows: trade_import drops the link to a disabled template
+# on their returns, amendments and the documents made from them. Item tax templates and purchase
+# templates stay: both serve purchases. A company created after the setup wizard keeps both
+# templates until disable_other_sales_tva() runs again (console).
 
 
 def after_install() -> None:
@@ -87,7 +89,12 @@ def after_setup_wizard(_wizard_args=None) -> None:
 	# The wizard creates ERPNext's units and makes « Nos » the default.
 	rename_default_uom_or_log()
 	# and the company's tax templates
-	disable_other_sales_tva()
+	frappe.db.savepoint("disable_other_sales_tva")
+	try:
+		disable_other_sales_tva()
+	except Exception:
+		frappe.db.rollback(save_point="disable_other_sales_tva")
+		frappe.log_error("Modèles de TVA des ventes non désactivés")
 
 
 def turn_off_subscriptions() -> None:
@@ -107,8 +114,16 @@ def disable_other_sales_tva() -> None:
 	enabled default. Runs at install, after the setup wizard (which creates the company and its
 	templates) and once through a patch; a template enabled again by hand stays enabled."""
 	template = "Sales Taxes and Charges Template"
-	# a company without a default keeps its templates: it would be left with none
+	# a company without a default keeps its templates: it would be left with none, and trade_import
+	# refuses its sales until one is ticked « Par défaut »: logged
 	companies = frappe.get_all(template, filters={"is_default": 1, "disabled": 0}, pluck="company")
+	without = [name for name in frappe.get_all("Company", pluck="name") if name not in companies]
+	if without:
+		frappe.log_error(
+			"TVA des ventes : société sans modèle de taxes de vente par défaut",
+			"Ces sociétés ne peuvent pas enregistrer de ventes tant qu'aucun modèle n'est coché « Par "
+			"défaut » : " + ", ".join(without),
+		)
 	for name in frappe.get_all(
 		template, filters={"company": ("in", companies), "is_default": 0, "disabled": 0}, pluck="name"
 	):
