@@ -93,6 +93,8 @@ class TestInstall(IntegrationTestCase):
 		with (
 			patch.object(install, "setup_customer_groups", side_effect=frappe.ValidationError),
 			patch.object(install, "rename_default_uom_or_log") as rename,
+			# logs the companies without a default sales template, whatever the site has
+			patch.object(install, "disable_other_sales_tva"),
 		):
 			install.after_setup_wizard({})
 		# the unit is renamed even when the groups fail
@@ -117,3 +119,90 @@ class TestInstall(IntegrationTestCase):
 			frappe.db.rollback(save_point="test_subscriptions")
 			for doctype in ("Sales Invoice", "Purchase Invoice", "Payment Request"):
 				frappe.clear_cache(doctype=doctype)
+
+	def test_only_the_default_sales_tax_template_stays_enabled(self):
+		"""On fictional companies: the one with a default keeps only it, the one without keeps all its
+		templates and is logged."""
+		from marone_custom.install import disable_other_sales_tva
+		from marone_custom.patches.v0_1 import disable_other_sales_tva as patch
+
+		template = "Sales Taxes and Charges Template"
+
+		def company(name, abbr):
+			if not frappe.db.exists("Company", name):
+				frappe.get_doc(
+					{
+						"doctype": "Company",
+						"company_name": name,
+						"abbr": abbr,
+						"default_currency": "MAD",
+						"country": "Morocco",
+					}
+				).insert(ignore_permissions=True)
+			# whatever ERPNext made for the country: out of the way
+			for existing in frappe.get_all(template, {"company": name}, pluck="name"):
+				frappe.db.set_value(template, existing, {"is_default": 0, "disabled": 1})
+			parent = frappe.db.get_value(
+				"Account", {"company": name, "is_group": 1, "root_type": "Liability"}, order_by="lft desc"
+			)
+			account = frappe.db.get_value("Account", {"company": name, "account_name": "_Test TVA"}) or (
+				frappe.get_doc(
+					{
+						"doctype": "Account",
+						"account_name": "_Test TVA",
+						"company": name,
+						"parent_account": parent,
+						"account_type": "Tax",
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
+			return name, account
+
+		def make(company_and_account, title, rate, is_default=0):
+			name, account = company_and_account
+			row = {"charge_type": "On Net Total", "account_head": account, "rate": rate, "description": "TVA"}
+			return (
+				frappe.get_doc(
+					{
+						"doctype": template,
+						"title": title,
+						"company": name,
+						"is_default": is_default,
+						"taxes": [row],
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
+
+		frappe.db.savepoint("test_sales_tva")
+		try:
+			# a new company makes its warehouses; ERPNext's setup wizard creates this type, a CI site
+			# has none
+			if not frappe.db.exists("Warehouse Type", "Transit"):
+				frappe.get_doc({"doctype": "Warehouse Type", "name": "Transit"}).insert(
+					ignore_permissions=True
+				)
+			with_default = company("_Test TVA Install A", "_TTIA")
+			without_default = company("_Test TVA Install B", "_TTIB")
+			default = make(with_default, "_Test TVA 20", 20, is_default=1)
+			other = make(with_default, "_Test TVA 14", 14)
+			kept = [make(without_default, "_Test TVA 20 B", 20), make(without_default, "_Test TVA 10 B", 10)]
+			logged = frappe.db.count("Error Log")
+
+			disable_other_sales_tva()
+			self.assertEqual(frappe.db.get_value(template, other, "disabled"), 1)
+			self.assertEqual(frappe.db.get_value(template, default, "disabled"), 0)
+			self.assertEqual([frappe.db.get_value(template, name, "disabled") for name in kept], [0, 0])
+			self.assertGreater(frappe.db.count("Error Log"), logged)
+			# the patch runs the same, and twice changes nothing
+			frappe.db.set_value(template, other, "disabled", 0)
+			patch.execute()
+			patch.execute()
+			self.assertEqual(frappe.db.get_value(template, other, "disabled"), 1)
+			self.assertEqual(frappe.db.get_value(template, default, "disabled"), 0)
+		finally:
+			# the companies and their accounts, whatever happened: nothing left for the next tests
+			frappe.db.rollback(save_point="test_sales_tva")

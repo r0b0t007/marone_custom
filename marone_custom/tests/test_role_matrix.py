@@ -646,8 +646,8 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		self.assertFalse(frappe.has_permission("Item Price", "create", user=commercial))
 
 	def test_quotes_by_the_owner_and_for_prospects(self):
-		"""The owner creates and submits quotes, and keeps the tax rows they type; below the reference
-		price the Direction still submits. The sales profiles quote prospects, and the order made from
+		"""The owner creates and submits quotes, at the 20 % TVA only the Direction changes; below the
+		reference price the Direction still submits. The sales profiles quote prospects, and the order made from
 		a prospect's quote makes the client."""
 		from erpnext.selling.doctype.quotation.quotation import make_sales_order
 
@@ -682,27 +682,37 @@ class TestTenantRoleMatrix(IntegrationTestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "Direction"):
 			as_user(self.proprietaire, below.submit)
 
-		with self.change_settings("Trade Import Settings", role_vente_sous_prix_liste=None):
-			# a fixed charge the owner changes on a saved draft stays (tax rows are level 6)
+		with self.change_settings(
+			"Trade Import Settings",
+			role_vente_sous_prix_liste=None,
+			tva_ventes_par_defaut=1,
+			role_modifier_tva_ventes="Direction",
+		):
+			# TVA des ventes (trade_import.sales_tax, CHW-395): transport is an item line, not a
+			# fixed charge, and only the Direction changes the 20 % TVA
 			transport = _account("_Test RM Transport facturé", "Income")
-			owner_quote = quote(
-				self.proprietaire,
-				"Customer",
-				CUSTOMER,
-				taxes=[
-					{
-						"charge_type": "Actual",
-						"account_head": transport,
-						"description": "Transport",
-						"tax_amount": 100,
-					}
-				],
-			)
-			owner_quote.taxes[0].tax_amount = 150
-			as_user(self.proprietaire, owner_quote.save)
-			self.assertEqual(
-				flt(frappe.db.get_value("Quotation", owner_quote.name, "total_taxes_and_charges")), 150
-			)
+			with self.assertRaisesRegex(frappe.ValidationError, "frais fixes"):
+				quote(
+					self.proprietaire,
+					"Customer",
+					CUSTOMER,
+					taxes=[
+						{
+							"charge_type": "Actual",
+							"account_head": transport,
+							"description": "Transport",
+							"tax_amount": 100,
+						}
+					],
+				)
+			owner_quote = quote(self.proprietaire, "Customer", CUSTOMER)
+			row = owner_quote.taxes[0]
+			self.assertEqual((len(owner_quote.taxes), flt(row.rate)), (1, 20))
+			self.assertEqual(flt(row.tax_amount, owner_quote.precision("tax_amount", row)), 20)
+			owner_quote.taxes[0].rate = 10
+			with self.assertRaisesRegex(frappe.ValidationError, "Direction"):
+				as_user(self.proprietaire, owner_quote.save)
+			owner_quote.reload()
 			as_user(self.proprietaire, owner_quote.submit)
 			self.assertEqual(owner_quote.docstatus, 1)
 

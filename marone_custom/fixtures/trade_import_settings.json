@@ -11,11 +11,12 @@
   "liste_prix_reference_ttc": 0,
   "liste_prix_vente_defaut": null,
   "masquer_paiements_fournisseurs": 1,
-  "modified": "2026-12-11 18:00:00.000000",
+  "modified": "2026-12-30 12:00:00.000000",
   "name": "Trade Import Settings",
   "prix_client_date_fin_obligatoire": 1,
   "require_delivery_note_before_invoice": 1,
   "role_commercial_limite": "Commercial",
+  "role_modifier_tva_ventes": "Direction",
   "role_prix_standard": "Propriétaire",
   "role_vente_sous_prix_liste": "Direction",
   "supplier_currencies": [
@@ -29,6 +30,7 @@
     "currency": "CNY"
    }
   ],
-  "taux_marge_defaut": 0.0
+  "taux_marge_defaut": 0.0,
+  "tva_ventes_par_defaut": 1
  }
 ]
