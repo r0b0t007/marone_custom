@@ -177,21 +177,32 @@ class TestInstall(IntegrationTestCase):
 				.name
 			)
 
-		with_default = company("_Test TVA Install A", "_TTIA")
-		without_default = company("_Test TVA Install B", "_TTIB")
-		default = make(with_default, "_Test TVA 20", 20, is_default=1)
-		other = make(with_default, "_Test TVA 14", 14)
-		kept = [make(without_default, "_Test TVA 20 B", 20), make(without_default, "_Test TVA 10 B", 10)]
-		logged = frappe.db.count("Error Log")
+		frappe.db.savepoint("test_sales_tva")
+		try:
+			# a new company makes its warehouses; ERPNext's setup wizard creates this type, a CI site
+			# has none
+			if not frappe.db.exists("Warehouse Type", "Transit"):
+				frappe.get_doc({"doctype": "Warehouse Type", "name": "Transit"}).insert(
+					ignore_permissions=True
+				)
+			with_default = company("_Test TVA Install A", "_TTIA")
+			without_default = company("_Test TVA Install B", "_TTIB")
+			default = make(with_default, "_Test TVA 20", 20, is_default=1)
+			other = make(with_default, "_Test TVA 14", 14)
+			kept = [make(without_default, "_Test TVA 20 B", 20), make(without_default, "_Test TVA 10 B", 10)]
+			logged = frappe.db.count("Error Log")
 
-		disable_other_sales_tva()
-		self.assertEqual(frappe.db.get_value(template, other, "disabled"), 1)
-		self.assertEqual(frappe.db.get_value(template, default, "disabled"), 0)
-		self.assertEqual([frappe.db.get_value(template, name, "disabled") for name in kept], [0, 0])
-		self.assertGreater(frappe.db.count("Error Log"), logged)
-		# the patch runs the same, and twice changes nothing
-		frappe.db.set_value(template, other, "disabled", 0)
-		patch.execute()
-		patch.execute()
-		self.assertEqual(frappe.db.get_value(template, other, "disabled"), 1)
-		self.assertEqual(frappe.db.get_value(template, default, "disabled"), 0)
+			disable_other_sales_tva()
+			self.assertEqual(frappe.db.get_value(template, other, "disabled"), 1)
+			self.assertEqual(frappe.db.get_value(template, default, "disabled"), 0)
+			self.assertEqual([frappe.db.get_value(template, name, "disabled") for name in kept], [0, 0])
+			self.assertGreater(frappe.db.count("Error Log"), logged)
+			# the patch runs the same, and twice changes nothing
+			frappe.db.set_value(template, other, "disabled", 0)
+			patch.execute()
+			patch.execute()
+			self.assertEqual(frappe.db.get_value(template, other, "disabled"), 1)
+			self.assertEqual(frappe.db.get_value(template, default, "disabled"), 0)
+		finally:
+			# the companies and their accounts, whatever happened: nothing left for the next tests
+			frappe.db.rollback(save_point="test_sales_tva")
